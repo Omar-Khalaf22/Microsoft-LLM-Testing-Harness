@@ -320,6 +320,21 @@ export default function RunComparison({
                   : "The prompts, system instructions, rubric and settings are identical."}
               </p>
 
+              <section className="comparison-overview" aria-label="Run analytics">
+                <h3>Performance overview</h3>
+                <p className="muted">{comparableTotal ? "Scores use matching saved rubrics." : "Rubrics differ or cannot be verified. Scores are shown individually, not ranked."}</p>
+                <div className="analytics-grid">
+                  {loaded.map((run, i) => (
+                    <div className="analytics-card" key={run.id}>
+                      <span>{NAMES[i]} · {run.model}</span>
+                      <strong>{run.score === null ? "Unavailable" : run.score.toFixed(2) + " / 100"}</strong>
+                      {known(run.score) !== undefined && <progress aria-label={NAMES[i] + " automated score"} max={100} value={Math.min(100, known(run.score)!)} />}
+                      <span>Latency: {run.latency_ms === null ? "Unavailable" : run.latency_ms + " ms"}</span>
+                      <span>Total tokens: {tokenParts[i].total ?? "Not reported"}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
               <table className="compare-table">
                 <caption>
                   Inputs, Rubric and Settings
