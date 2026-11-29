@@ -448,6 +448,11 @@ export default function RunForm({
             onChange={changeRows}
             disabled={busy}
           />
+          <div className="allocation-meter" data-valid={!!parsed}>
+            <div><strong>Point allocation</strong><span>{rows.filter(r => r.included).length} selected criteria</span></div>
+            <progress aria-label="Allocated criterion points" max={100} value={Number.isFinite(total) ? Math.max(0, Math.min(100, total)) : 0} />
+            <p>{total > 100 ? (total - 100).toFixed(2) + " points over budget" : (100 - total).toFixed(2) + " points remaining"}</p>
+          </div>
           <output
             className={`score-total ${parsed ? "" : "bad"}`}
             aria-live="polite"
