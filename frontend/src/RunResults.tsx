@@ -20,6 +20,7 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
   const total =
     available(usage?.total_tokens) ??
     (input !== undefined && output !== undefined ? input + output : undefined);
+  const scored = run.criteria.filter(c => available(c.score) !== undefined);
   return (
     <section className="panel result-panel" aria-label="Selected run result" data-run-id={run.id}>
       <div className="result-heading">
@@ -43,6 +44,16 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
             : `${run.score.toFixed(2)} / 100.00`}
         </strong>
       </p>
+      <div className="analytics-grid">
+        <div className="analytics-card">
+          <span>Score attainment</span>
+          {run.score !== null && Number.isFinite(run.score) ? (
+            <><strong>{run.score.toFixed(1)}%</strong><progress aria-label="Automated score" max={100} value={Math.max(0, Math.min(100, run.score))} /></>
+          ) : <strong>Unavailable</strong>}
+        </div>
+        <div className="analytics-card"><span>Criteria evaluated</span><strong>{scored.length} / {run.criteria.length}</strong></div>
+        <div className="analytics-card"><span>Latency</span><strong>{run.latency_ms === null ? "Unavailable" : run.latency_ms + " ms"}</strong></div>
+      </div>
       {run.error && (
         <p role="alert" className="error-text">
           {run.error.message}
@@ -99,12 +110,16 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
                   <p>Completion value: {c.normalized_score.toFixed(4)}</p>
                 )}
             </div>
-            <span className="points">
+            <div className="criterion-score"><span className="points">
               {c.score === null ? "Unavailable" : c.score.toFixed(2)}
               {c.maximum_points !== null && c.maximum_points !== undefined
                 ? ` / ${c.maximum_points.toFixed(2)}`
                 : " points (maximum unknown)"}
             </span>
+            {typeof c.score === "number" && Number.isFinite(c.score) && typeof c.maximum_points === "number" && c.maximum_points > 0 && Number.isFinite(c.maximum_points) && (
+              <progress aria-label={c.name + " points earned"} max={c.maximum_points} value={Math.max(0, Math.min(c.maximum_points, c.score))} />
+            )}
+            </div>
           </div>
         ))}
       </div>
