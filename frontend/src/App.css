@@ -1620,3 +1620,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 [data-theme="dark"] .tree-badge.pinned, [data-theme="dark"] .tree-kind.kind-run { color: #142238; }
 [data-theme="dark"] .workspace .primary-button { color: #fff; }
 @media (max-width: 600px) { .analytics-grid { grid-template-columns: 1fr; } .criterion-score { min-width: 0; } .criterion-score .points { text-align: left; } .studio-nav button { padding-inline: 10px; } }
+
+.allocation-meter { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0 8px; background: var(--panel); display: grid; gap: 10px; }
+.allocation-meter > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.allocation-meter span, .allocation-meter p { color: var(--muted); font-size: 13px; margin: 0; }
+.allocation-meter progress { width: 100%; height: 10px; accent-color: #2563eb; }
+.allocation-meter[data-valid="true"] progress { accent-color: #16835b; }
+.comparison-overview { margin: 24px 0; }
+.comparison-overview .analytics-card { border-top: 3px solid #2563eb; }
+.comparison-overview .analytics-card:nth-child(2) { border-top-color: #0891b2; }
+.comparison-overview .analytics-card:nth-child(3) { border-top-color: #7c3aed; }
+.comparison-overview .analytics-card:nth-child(2) progress { accent-color: #0891b2; }
+.comparison-overview .analytics-card:nth-child(3) progress { accent-color: #7c3aed; }
