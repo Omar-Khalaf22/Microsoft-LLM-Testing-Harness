@@ -17,6 +17,7 @@ type HealthState = "checking" | "ok" | "unavailable";
 type View = "configure" | "results" | "compare" | "suite";
 
 function App() {
+  const [dark, setDark] = useState(false);
   const openSequence = useRef(0);
   const autoOpen = useRef<{ id: string; sequence: number } | null>(null);
   const [health, setHealth] = useState<HealthState>("checking");
@@ -191,7 +192,7 @@ function App() {
 
   return (
     <div
-      className={`app-shell ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}
+      className={`app-shell ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`} data-theme={dark ? "dark" : "light"}
     >
       <SavedRuns
         runs={runs}
@@ -216,6 +217,7 @@ function App() {
       <main className="workspace">
         <header className="page-header">
           <div>
+            <p className="eyebrow">Evaluation workspace</p>
             <h1>
               <button type="button" className="title-home" onClick={goHome} title="Home">
                 LLM Testing Harness
@@ -227,6 +229,7 @@ function App() {
             </p>
           </div>
           <div className="header-actions">
+            <button type="button" className="secondary-button theme-toggle" aria-pressed={dark} onClick={() => setDark(value => !value)}>{dark ? "Light mode" : "Dark mode"}</button>
             <button type="button" className="secondary-button" aria-pressed={view === "suite"}
               onClick={() => navigate("suite")}>Ordered Suites</button>
             <button
@@ -243,6 +246,12 @@ function App() {
             </div>
           </div>
         </header>
+        <nav className="studio-nav" aria-label="Workspace navigation">
+          <button type="button" aria-current={view === "configure" ? "page" : undefined} onClick={goHome}>Configure test</button>
+          <button type="button" aria-current={view === "results" ? "page" : undefined} onClick={() => navigate("results")}>Results</button>
+          <button type="button" aria-current={view === "compare" ? "page" : undefined} onClick={() => openComparison(selectedRun?.id)}>Comparison</button>
+          <button type="button" aria-current={view === "suite" ? "page" : undefined} onClick={() => navigate("suite")}>Suites</button>
+        </nav>
         <EvidenceTransfer onImported={() => void refreshHistory()} />
         {execution && <ExecutionProgress key={execution.execution_id} initial={execution}
           onFinished={onExecutionFinished} onOpen={onOpenAttempt} />}
