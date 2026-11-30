@@ -2,16 +2,19 @@ import type { RunResponse } from "./api";
 import CriterionEvidence from "./CriterionEvidence";
 import { ExportRunButton } from "./EvidenceTransfer";
 import { capitalize } from "./titleCase";
+import InfoTip from "./InfoTip";
 const available = (x: unknown): number | undefined =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : undefined;
 export default function RunResults({ run }: { run: RunResponse | null }) {
   if (!run)
     return (
       <section className="panel result-panel">
-        <h2>Saved Result</h2>
-        <p className="muted">
-          Run a test or open a saved run to inspect its evidence.
-        </p>
+        <div className="title-row">
+          <h2>Saved Result</h2>
+          <InfoTip label="About saved results">
+            Run a test or open a saved run to inspect its evidence.
+          </InfoTip>
+        </div>
       </section>
     );
   const usage = run.metadata.usage;
@@ -24,11 +27,13 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
     <section className="panel result-panel" aria-label="Selected run result" data-run-id={run.id}>
       <div className="result-heading">
         <div>
-          <h2>{run.metadata.test_name || "Saved Result"}</h2>
-          <p className="muted">
-            Version {run.metadata.test_version ?? "unknown"} ·{" "}
-            {new Date(run.created_at).toLocaleString()}
-          </p>
+          <div className="title-row">
+            <h2>{run.metadata.test_name || "Saved Result"}</h2>
+            <InfoTip label="Run details">
+              Version {run.metadata.test_version ?? "unknown"} ·{" "}
+              {new Date(run.created_at).toLocaleString()}
+            </InfoTip>
+          </div>
         </div>
         <div className="result-status">
           <span className="execution-status">Execution: {capitalize(run.status)}</span>

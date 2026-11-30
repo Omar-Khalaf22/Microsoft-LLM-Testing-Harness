@@ -3,6 +3,7 @@ import { customRubricMethod } from "./api";
 import type { CriterionConfiguration, CriterionDefinition, CustomRules } from "./api";
 import CriterionPicker from "./CriterionPicker";
 import { titleCase } from "./titleCase";
+import InfoTip from "./InfoTip";
 export interface CriterionDraft {
   criterion_id: string;
   method?: string;
@@ -104,11 +105,12 @@ export default function CriteriaSuggestions({
   }
   return (
     <section className="criteria-editor" aria-labelledby="criteria-title">
-      <h3 id="criteria-title">Criteria to Evaluate</h3>
-      <p className="muted">
-        Review each condition, edit its parameters, and allocate exactly 100.00
-        points.
-      </p>
+      <div className="title-row">
+        <h3 id="criteria-title">Criteria to Evaluate</h3>
+        <InfoTip label="About criteria">
+          Review each condition, edit its parameters, and allocate exactly 100.00 points.
+        </InfoTip>
+      </div>
       {rows.length > 0 && (
         <label className="check-field include-all">
           <input
@@ -124,7 +126,7 @@ export default function CriteriaSuggestions({
       {rows.map((row, index) => {
         const def = catalog.find((c) => c.id === row.criterion_id);
         const problems = row.included ? rowProblems(row) : {};
-        const title = row.custom ? row.custom.title.trim() || "Custom criterion" : titleCase(def?.name ?? row.criterion_id);
+        const title = row.custom ? row.custom.title.trim() || "Custom Criterion" : titleCase(def?.name ?? row.criterion_id);
         const parametersError = `parameters-error-${row.criterion_id}`;
         const weightError = `points-error-${row.criterion_id}`;
         return (
@@ -133,20 +135,31 @@ export default function CriteriaSuggestions({
             key={row.criterion_id}
             disabled={disabled}
           >
-            <legend>{title}</legend>
-            <p>{def?.description}</p>
-            {row.reason && (
-              <p className="suggestion-reason">{row.reason}</p>
-            )}
-            {row.custom && (
-              <CustomFields
-                row={row.custom}
-                id={row.criterion_id}
-                problems={problems}
-                onChange={(patch) => change(index, { custom: { ...row.custom!, ...patch } })}
-              />
-            )}
+            <legend>
+              <span className="criterion-name">
+                <span>{title}</span>
+                {row.custom && (
+                  <InfoTip label={`About ${title}`}>
+                    <span className="info-line">{CUSTOM_DESCRIPTION}</span>
+                  </InfoTip>
+                )}
+                {(def?.description || row.reason) && (
+                  <InfoTip label={`About ${title}`}>
+                    {def?.description && <span className="info-line">{def.description}</span>}
+                    {row.reason && <span className="info-line">Suggested because: {row.reason}</span>}
+                  </InfoTip>
+                )}
+              </span>
+            </legend>
             <div className="criterion-edit-fields">
+              {row.custom && (
+                <CustomTitle
+                  row={row.custom}
+                  id={row.criterion_id}
+                  problems={problems}
+                  onChange={(patch) => change(index, { custom: { ...row.custom!, ...patch } })}
+                />
+              )}
               {!row.custom && <label className="field">
                 <span>Parameters (JSON Only)</span>
                 <textarea
@@ -188,6 +201,14 @@ export default function CriteriaSuggestions({
                 )}
               </label>
             </div>
+            {row.custom && (
+              <CustomBody
+                row={row.custom}
+                id={row.criterion_id}
+                problems={problems}
+                onChange={(patch) => change(index, { custom: { ...row.custom!, ...patch } })}
+              />
+            )}
             {!row.custom && <details>
               <summary>Parameter Format</summary>
               <pre className="parameter-schema">
@@ -250,52 +271,58 @@ export default function CriteriaSuggestions({
   );
 }
 
-function CustomFields({
-  row, id, problems, onChange,
-}: {
+const CUSTOM_DESCRIPTION =
+  "Write your own scoring rules. A model judge scores each response against your instructions.";
+const RULES_HINT = "Describe what earns full, partial, and zero credit. Include edge cases in these rules.";
+const REFERENCE_HINT = "Only the judge receives this text. Supply a reference when verifying factual claims.";
+
+interface CustomProps {
   row: CustomRules;
   id: string;
   problems: RowProblems;
   onChange: (patch: Partial<CustomRules>) => void;
-}) {
-  const describedBy = (field: keyof RowProblems, hint?: string) =>
-    [hint && `${id}-${hint}`, problems[field] && `${id}-${field}-error`].filter(Boolean).join(" ") || undefined;
-  const error = (field: keyof RowProblems) => problems[field] && (
+}
+
+const fieldError = (id: string, problems: RowProblems, field: keyof RowProblems) =>
+  problems[field] && (
     <span className="error-text" id={`${id}-${field}-error`} role="alert">{problems[field]}</span>
   );
+const describedBy = (id: string, problems: RowProblems, field: keyof RowProblems) =>
+  problems[field] ? `${id}-${field}-error` : undefined;
+
+function CustomTitle({ row, id, problems, onChange }: CustomProps) {
+  return (
+    <div className="field">
+      <label htmlFor={`${id}-title`}>Criterion Title</label>
+      <input id={`${id}-title`} maxLength={100} value={row.title}
+        aria-invalid={!!problems.title} aria-describedby={describedBy(id, problems, "title")}
+        onChange={(e) => onChange({ title: e.target.value })} />
+      {fieldError(id, problems, "title")}
+    </div>
+  );
+}
+
+function CustomBody({ row, id, problems, onChange }: CustomProps) {
   return (
     <div className="custom-criterion-fields">
       <div className="field">
-        <label htmlFor={`${id}-title`}>Criterion Title</label>
-        <input id={`${id}-title`} maxLength={100} value={row.title}
-          aria-invalid={!!problems.title} aria-describedby={describedBy("title")}
-          onChange={(e) => onChange({ title: e.target.value })} />
-        {error("title")}
-      </div>
-      <div className="field">
         <label htmlFor={`${id}-rules`}>Scoring Instructions</label>
-        <textarea id={`${id}-rules`} rows={4} maxLength={6000} value={row.instructions}
-          aria-invalid={!!problems.rules} aria-describedby={describedBy("rules", "rules-hint")}
+        <textarea id={`${id}-rules`} rows={4} maxLength={6000} value={row.instructions} placeholder={RULES_HINT}
+          aria-invalid={!!problems.rules} aria-describedby={describedBy(id, problems, "rules")}
           onChange={(e) => onChange({ instructions: e.target.value })} />
-        <small className="muted" id={`${id}-rules-hint`}>
-          Describe what earns full, partial, and zero credit. Include edge cases in these rules.
-        </small>
-        {error("rules")}
+        {fieldError(id, problems, "rules")}
       </div>
       <label className="check-field">
         <input type="checkbox" checked={row.requires_reference}
           onChange={(e) => onChange({ requires_reference: e.target.checked })} />
-        Verifies factual claims
+        Verifies Factual Claims
       </label>
       <div className="field">
         <label htmlFor={`${id}-reference`}>Judge-Only Reference Evidence or Example Answer</label>
-        <textarea id={`${id}-reference`} rows={3} maxLength={10000} value={row.reference_evidence}
-          aria-invalid={!!problems.reference} aria-describedby={describedBy("reference", "reference-hint")}
+        <textarea id={`${id}-reference`} rows={3} maxLength={10000} value={row.reference_evidence} placeholder={REFERENCE_HINT}
+          aria-invalid={!!problems.reference} aria-describedby={describedBy(id, problems, "reference")}
           onChange={(e) => onChange({ reference_evidence: e.target.value })} />
-        <small className="muted" id={`${id}-reference-hint`}>
-          Only the judge receives this text. Supply a reference when verifying factual claims.
-        </small>
-        {error("reference")}
+        {fieldError(id, problems, "reference")}
       </div>
     </div>
   );

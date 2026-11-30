@@ -201,15 +201,15 @@ summary:focus-visible {
 }
 h1 {
   font:
-    700 clamp(40px, 5vw, 66px)/0.97 Georgia,
+    700 clamp(26px, 2.6vw, 38px)/1.1 Georgia,
     serif;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 .subtitle {
   color: var(--muted);
-  font-size: 16px;
-  margin: 15px 0 0;
+  font-size: 15px;
+  margin: 8px 0 0;
 }
 .status {
   background: var(--ink);
@@ -1487,7 +1487,7 @@ textarea {
   .criteria-grid > .criterion-editor.custom-criterion { grid-row: auto; }
 }
 
-/* The page title acts as the Home button */
+/* The page title acts as the New Test button */
 .title-home {
   display: inline;
   padding: 0;
@@ -1502,3 +1502,66 @@ textarea {
 }
 .title-home:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .title-home:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; border-radius: 4px; }
+
+/* Small "i" in a circle that holds a title's explanatory text */
+.title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.title-row > h1, .title-row > h2, .title-row > h3 { min-width: 0; margin: 0; }
+.info-tip { display: inline-flex; flex: none; }
+.info-button {
+  width: 20px; height: 20px; padding: 0; display: inline-grid; place-items: center; flex: none;
+  border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--muted);
+  font: italic 700 12px/1 Georgia, serif; cursor: pointer; opacity: .85;
+}
+.info-button:hover, .info-button[aria-expanded="true"] { opacity: 1; color: var(--green); }
+.info-button:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.history-sidebar .info-button { color: #c0d0c2; }
+.history-sidebar .info-button:hover, .history-sidebar .info-button[aria-expanded="true"] { color: var(--lime); }
+.info-popover {
+  position: fixed; z-index: 100; width: min(320px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px;
+  border: 1px solid #4a6b57; border-radius: 8px; background: var(--ink); color: #f4f7ee;
+  font: 400 13px/1.45 system-ui, sans-serif; letter-spacing: 0; text-transform: none; box-shadow: 0 8px 24px rgba(16, 35, 28, .3);
+}
+
+/* The Saved Tests panel is its own scroll area: it stays in view while the main page scrolls,
+   and its list scrolls independently with a separate scroll bar. */
+.history-sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; min-height: 0; }
+.history-sidebar .sidebar-top { position: relative; flex: none; }
+.history-sidebar .sidebar-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.history-sidebar .sidebar-content::-webkit-scrollbar { width: 10px; }
+.history-sidebar .sidebar-content::-webkit-scrollbar-thumb { background: #4a6b57; border-radius: 6px; border: 2px solid var(--ink); }
+.history-sidebar .sidebar-content::-webkit-scrollbar-track { background: transparent; }
+@media (max-width: 760px) {
+  .history-sidebar, .sidebar-closed .history-sidebar { position: static; height: auto; align-self: stretch; }
+  .history-sidebar .sidebar-top, .sidebar-closed .history-sidebar .sidebar-top { position: fixed; }
+}
+
+/* Criterion explanation lives in an info icon beside the criterion name */
+.criterion-name { display: inline-flex; align-items: center; gap: 8px; }
+.info-popover .info-line { display: block; }
+.info-popover .info-line + .info-line { margin-top: 6px; }
+
+/* Criteria "Remove" matches the trash button in Ordered Suites: same fill, and red on hover */
+.criterion-actions .text-button { background: #e7eee8; border: 1px solid #a2b2a5; color: var(--ink); }
+.criterion-actions .text-button:hover:not(:disabled) { background: #f6d9d5; border-color: #b4483c; color: #8a2a20; }
+
+/* Button explanations appear on hover or focus */
+.hover-tip { display: inline-block; }
+
+/* Import Evidence JSON sits at the right end of the Configure Test heading line */
+.run-form-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.import-evidence { display: flex; align-items: center; gap: 10px; }
+.import-message { font-size: 12px; max-width: 220px; text-align: right; }
+
+/* Custom criterion uses the same layout as the others: title and points on one row */
+
+/* Run dropdowns with swap icons between them */
+.compare-selects { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 12px; }
+.compare-selects.three { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.compare-selects .swap-button { margin-bottom: 4px; }
+/* The A-to-C swap has no neighbouring gap, so it sits on its own row under the middle dropdown. */
+.compare-selects .swap-ac { grid-column: 3; grid-row: 2; justify-self: center; margin: 0; }
+@media (max-width: 760px) {
+  .compare-selects, .compare-selects.three { grid-template-columns: 1fr; }
+  .compare-selects .swap-button { justify-self: center; margin: 0; transform: rotate(90deg); }
+  .compare-selects .swap-ac { grid-column: auto; grid-row: auto; }
+}

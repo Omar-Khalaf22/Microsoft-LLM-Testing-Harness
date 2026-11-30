@@ -4,7 +4,6 @@ import {
   checkHealth, getExecution, getRun, getVersion, listHistory,
   type Attempt, type Execution, type RunResponse, type RunSummary, type SavedTestVersion,
 } from "./api";
-import EvidenceTransfer from "./EvidenceTransfer";
 import HumanReviews from "./HumanReviews";
 import RunComparison from "./RunComparison";
 import RunForm from "./RunForm";
@@ -12,6 +11,7 @@ import RunResults from "./RunResults";
 import { ExecutionProgress, RerunButton } from "./SavedExecution";
 import SavedRuns from "./SavedRuns";
 import SuiteRunner from "./SuiteRunner";
+import InfoTip from "./InfoTip";
 
 type HealthState = "checking" | "ok" | "unavailable";
 type View = "configure" | "results" | "compare" | "suite";
@@ -145,9 +145,15 @@ function App() {
     setView(next);
   }
 
-  // Shared by the Home button and the page title: back to the main Configure page, at the top.
+  // The Home button: back to the main Configure page, at the top.
   function goHome() {
     navigate("configure");
+    window.scrollTo({ top: 0 });
+  }
+
+  // The page title: start a fresh, empty test, at the top.
+  function startNewTest() {
+    handleNewTest();
     window.scrollTo({ top: 0 });
   }
 
@@ -216,15 +222,16 @@ function App() {
       <main className="workspace">
         <header className="page-header">
           <div>
-            <h1>
-              <button type="button" className="title-home" onClick={goHome} title="Home">
-                LLM Testing Harness
-              </button>
-            </h1>
-            <p className="subtitle">
-              Run prompts, evaluate responses, and inspect structured test
-              results.
-            </p>
+            <div className="title-row">
+              <h1>
+                <button type="button" className="title-home" onClick={startNewTest} title="New Test">
+                  LLM Testing Harness
+                </button>
+              </h1>
+              <InfoTip label="About this tool">
+                Run prompts, evaluate responses, and inspect structured test results.
+              </InfoTip>
+            </div>
           </div>
           <div className="header-actions">
             <button type="button" className="secondary-button" aria-pressed={view === "suite"}
@@ -233,7 +240,7 @@ function App() {
               type="button"
               className="secondary-button"
               aria-pressed={view === "compare"}
-              onClick={() => openComparison(selectedRun?.id)}
+              onClick={() => openComparison()}
             >
               Compare Runs
             </button>
@@ -243,7 +250,6 @@ function App() {
             </div>
           </div>
         </header>
-        <EvidenceTransfer onImported={() => void refreshHistory()} />
         {execution && <ExecutionProgress key={execution.execution_id} initial={execution}
           onFinished={onExecutionFinished} onOpen={onOpenAttempt} />}
         <div className="workspace-views">
@@ -256,6 +262,7 @@ function App() {
               onRunCreated={handleRunCreated}
               onOpenVersion={handleOpenVersion}
               onReserved={onReserved}
+              onImported={() => void refreshHistory()}
             />
           </div>
           <div hidden={view !== "results"}>

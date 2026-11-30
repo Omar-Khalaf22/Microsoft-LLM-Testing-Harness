@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getRun } from "./api";
+import { getRun, getSuite, listSuites } from "./api";
 import { capitalize } from "./titleCase";
 import type { CriterionResult, RunResponse, RunSummary } from "./api";
 import CriterionEvidence, { isJudged } from "./CriterionEvidence";
@@ -134,9 +134,59 @@ const diff = (x: number | null | undefined, y: number | null | undefined, digits
     ? `${y - x > 0 ? "+" : ""}${(y - x).toFixed(digits)}`
     : "—";
 const total = (run: RunResponse) => (run.score === null ? "Unavailable" : run.score.toFixed(2) + " / 100.00");
-const when = (run: RunSummary) => new Date(run.created_at).toLocaleString();
 const optionLabel = (run: RunSummary) =>
-  `${run.metadata.test_name || "Untitled test"} · version ${run.metadata.test_version ?? "unknown"} · ${when(run)} · ${run.model}`;
+  `${run.metadata.test_name || "Untitled test"} · Version ${run.metadata.test_version ?? "unknown"}${
+    run.metadata.run_number ? ` · Run ${run.metadata.run_number}` : ""
+  }`;
+
+// Saved runs are grouped like the Saved Tests panel: suite > test, then version and run in each
+// option. A test that is in several suites is listed under the first suite alphabetically.
+function useSuiteMembership() {
+  const [membership, setMembership] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const suites = [...(await listSuites())].sort((a, b) => a.name.localeCompare(b.name));
+        const details = await Promise.all(suites.map((suite) => getSuite(suite).catch(() => null)));
+        const map = new Map<string, string>();
+        suites.forEach((suite, i) => {
+          for (const item of details[i]?.items ?? []) if (!map.has(item.test_id)) map.set(item.test_id, suite.name);
+        });
+        if (!cancelled) setMembership(map);
+      } catch {
+        // Without suite information every test is simply listed under "Tests Not in a Suite".
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return membership;
+}
+
+const NO_SUITE = "Tests Not in a Suite";
+function groupRuns(runs: RunSummary[], membership: Map<string, string>) {
+  const groups = new Map<string, { label: string; rank: number; runs: RunSummary[] }>();
+  for (const run of runs) {
+    const { test_id: testId, test_name: testName } = run.metadata;
+    const suite = testId ? membership.get(testId) : undefined;
+    const label = !testId
+      ? "Imported Runs"
+      : `${suite ?? NO_SUITE} › ${testName || "Untitled test"}`;
+    const rank = !testId ? 2 : suite ? 0 : 1;
+    const group = groups.get(label) ?? { label, rank, runs: [] };
+    group.runs.push(run);
+    groups.set(label, group);
+  }
+  const newest = (a: RunSummary, b: RunSummary) =>
+    (b.metadata.test_version ?? 0) - (a.metadata.test_version ?? 0) ||
+    (b.metadata.run_number ?? 0) - (a.metadata.run_number ?? 0) ||
+    b.created_at.localeCompare(a.created_at);
+  return [...groups.values()]
+    .map((g) => ({ ...g, runs: [...g.runs].sort(newest) }))
+    .sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label));
+}
 
 
 function Changed({ changed }: { changed: boolean }) {
@@ -144,6 +194,18 @@ function Changed({ changed }: { changed: boolean }) {
 }
 
 const NAMES = ["Run A", "Run B", "Run C"];
+
+// Two opposing arrows: swaps the runs chosen in the two neighbouring dropdowns.
+function SwapButton({ label, className, onClick }: { label: string; className: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`icon-button swap-button ${className}`} aria-label={label} title={label} onClick={onClick}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none"
+        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+      </svg>
+    </button>
+  );
+}
 
 // With three runs where two match, the index of the one that differs; otherwise null
 // (all the same, or all different, in which case the whole row is highlighted instead).
@@ -165,11 +227,14 @@ export default function RunComparison({
   seedId?: string;
   onBack: () => void;
 }) {
-  const initialA = seedId && runs.some((r) => r.id === seedId) ? seedId : (runs[0]?.id ?? "");
-  const [aId, setAId] = useState(initialA);
-  const [bId, setBId] = useState(() => runs.find((r) => r.id !== initialA)?.id ?? "");
+  // Opened from the Compare Runs button, both runs start on "Choose a Saved Run". Opened from an
+  // open result ("Compare with Another Run"), Run A is that result.
+  const [aId, setAId] = useState(seedId && runs.some((r) => r.id === seedId) ? seedId : "");
+  const [bId, setBId] = useState("");
   const [cId, setCId] = useState("");
   const [three, setThree] = useState(false);
+  const membership = useSuiteMembership();
+  const groups = groupRuns(runs, membership);
   const A = useRun(aId);
   const B = useRun(bId);
   const C = useRun(three ? cId : "");
@@ -189,7 +254,7 @@ export default function RunComparison({
       setThree(false);
       return;
     }
-    setCId((current) => current || (runs.find((r) => r.id !== aId && r.id !== bId)?.id ?? ""));
+    setCId("");
     setThree(true);
   }
 
@@ -210,6 +275,26 @@ export default function RunComparison({
   const sameScore = ready && loaded.every((run) => run.score === first.score);
   const sameResponse = ready && loaded.every((run) => run.response === first.response);
   const tokenParts = loaded.map(tokens);
+  // One row per execution measure: the text shown for each run, a key for comparing them, and the
+  // B − A difference where the measure is numeric (other rows show Changed or Same).
+  const executionRows = ready
+    ? [
+        { label: "Status", cells: loaded.map((r) => capitalize(r.status)), keys: loaded.map((r) => r.status), delta: null as string | null },
+        { label: "Model Used", cells: loaded.map((r) => r.model), keys: loaded.map((r) => r.model), delta: null as string | null },
+        {
+          label: "Latency",
+          cells: loaded.map((r) => (r.latency_ms === null ? "Unavailable" : `${r.latency_ms} ms`)),
+          keys: loaded.map((r) => String(r.latency_ms)),
+          delta: ((d) => (d === "—" ? d : `${d} ms`))(diff(loaded[0]?.latency_ms, loaded[1]?.latency_ms, 0)),
+        },
+        ...(["input", "output", "total"] as const).map((part) => ({
+          label: `${part[0].toUpperCase() + part.slice(1)} Tokens`,
+          cells: tokenParts.map((t) => String(t[part] ?? "Not reported")),
+          keys: tokenParts.map((t) => String(t[part])),
+          delta: diff(tokenParts[0]?.[part], tokenParts[1]?.[part], 0) as string | null,
+        })),
+      ]
+    : [];
   const totalValues = loaded.map(total);
   const totalOdd = three && ready ? oddOneOut(loaded.map(total)) : null;
 
@@ -218,10 +303,14 @@ export default function RunComparison({
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(e) => set(e.target.value)}>
         <option value="">Choose a Saved Run</option>
-        {runs.map((r) => (
-          <option key={r.id} value={r.id}>
-            {optionLabel(r)}
-          </option>
+        {groups.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.runs.map((r) => (
+              <option key={r.id} value={r.id}>
+                {optionLabel(r)}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </div>
@@ -253,44 +342,15 @@ export default function RunComparison({
         <p className="muted">Save at least two runs to compare them.</p>
       ) : (
         <>
-          <div className={`field-row${three ? " three" : ""}`}>
+          <div className={`compare-selects${three ? " three" : ""}`}>
             {select("compare-a", "Run A", aId, setAId)}
+            <SwapButton label="Swap Run A and Run B" className="swap-ab" onClick={() => { setAId(bId); setBId(aId); }} />
             {select("compare-b", "Run B", bId, setBId)}
-            {three && select("compare-c", "Run C", cId, setCId)}
-          </div>
-          <div className="swap-row">
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setAId(bId);
-                setBId(aId);
-              }}
-            >
-              Swap A and B
-            </button>
             {three && (
               <>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setBId(cId);
-                    setCId(bId);
-                  }}
-                >
-                  Swap B and C
-                </button>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setAId(cId);
-                    setCId(aId);
-                  }}
-                >
-                  Swap A and C
-                </button>
+                <SwapButton label="Swap Run B and Run C" className="swap-bc" onClick={() => { setBId(cId); setCId(bId); }} />
+                {select("compare-c", "Run C", cId, setCId)}
+                <SwapButton label="Swap Run A and Run C" className="swap-ac" onClick={() => { setAId(cId); setCId(aId); }} />
               </>
             )}
           </div>
@@ -427,36 +487,19 @@ export default function RunComparison({
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <th scope="row">Status</th>
-                    {loaded.map((run, i) => <td key={NAMES[i]}>{capitalize(run.status)}</td>)}
-                    {!three && <td>—</td>}
-                  </tr>
-                  <tr>
-                    <th scope="row">Model Used</th>
-                    {loaded.map((run, i) => <td key={NAMES[i]}>{run.model}</td>)}
-                    {!three && <td>—</td>}
-                  </tr>
-                  <tr>
-                    <th scope="row">Latency</th>
-                    {loaded.map((run, i) => (
-                      <td key={NAMES[i]}>
-                        {run.latency_ms === null ? "Unavailable" : `${run.latency_ms} ms`}
-                      </td>
-                    ))}
-                    {!three && <td>{diff(loaded[0].latency_ms, loaded[1].latency_ms, 0)} ms</td>}
-                  </tr>
-                  {(["input", "output", "total"] as const).map((part) => (
-                    <tr key={part}>
-                      <th scope="row">{part[0].toUpperCase() + part.slice(1)} Tokens</th>
-                      {tokenParts.map((t, i) => (
-                        <td key={NAMES[i]}>
-                          {t[part] ?? "Not reported"}
-                        </td>
-                      ))}
-                      {!three && <td>{diff(tokenParts[0][part], tokenParts[1][part], 0)}</td>}
-                    </tr>
-                  ))}
+                  {executionRows.map((row) => {
+                    const changed = !row.keys.every((key) => key === row.keys[0]);
+                    const odd = three ? oddOneOut(row.keys) : null;
+                    return (
+                      <tr key={row.label} data-changed={changed && odd === null}>
+                        <th scope="row" data-field-changed={changed ? "true" : undefined}>{row.label}</th>
+                        {row.cells.map((cell, i) => (
+                          <td key={NAMES[i]} data-odd={odd === i ? "true" : undefined}>{cell}</td>
+                        ))}
+                        {!three && <td>{row.delta ?? <Changed changed={changed} />}</td>}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
 

@@ -1,5 +1,6 @@
 import type { RunSummary, TestReference } from "./api";
 import SavedTestTree from "./SavedTestTree";
+import InfoTip from "./InfoTip";
 
 function SavedRuns({
   runs,
@@ -69,7 +70,13 @@ function SavedRuns({
           <div className="sidebar-heading">
             <div>
               <p className="eyebrow">Your workspace</p>
-              <h2>Saved Tests</h2>
+              <div className="title-row">
+                <h2>Saved Tests</h2>
+                <InfoTip label="About saved tests">
+                  Suites contain tests, tests contain versions, and each version lists its runs, newest
+                  first. Select a run to open its result.
+                </InfoTip>
+              </div>
             </div>
             <button
               type="button"
@@ -82,10 +89,6 @@ function SavedRuns({
               ↻
             </button>
           </div>
-          <p className="sidebar-hint">
-            Suites contain tests, tests contain versions, and each version lists its runs, newest
-            first. Select a run to open its result.
-          </p>
           {error && (
             <p className="sidebar-error" role="alert">
               Could not load runs: {error}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { addReview, listReviews, getIdentity } from "./api";
 import type { HumanReview } from "./api";
+import InfoTip from "./InfoTip";
 
 export default function HumanReviews({ runId }: { runId: string }) {
   const [reviews, setReviews] = useState<HumanReview[]>([]);
@@ -85,10 +86,12 @@ export default function HumanReviews({ runId }: { runId: string }) {
 
   return (
     <section className="panel human-reviews" aria-labelledby="human-reviews-title">
-      <h2 id="human-reviews-title">Human Reviews</h2>
-      <p className="muted">
-        Separate from the automated score. A review never changes the automated total.
-      </p>
+      <div className="title-row">
+        <h2 id="human-reviews-title">Human Reviews</h2>
+        <InfoTip label="About human reviews">
+          Separate from the automated score. A review never changes the automated total.
+        </InfoTip>
+      </div>
 
       {status === "loading" && <p role="status">Loading reviews…</p>}
       {status === "error" && (
@@ -125,10 +128,12 @@ export default function HumanReviews({ runId }: { runId: string }) {
       )}
 
       <form className="review-form" onSubmit={(e) => void submit(e)} aria-busy={submitting} noValidate>
-        <h3>Add a Review</h3>
-        <p className="muted">
-          A new review from your authenticated identity creates a revision. Earlier revisions are kept.
-        </p>
+        <div className="title-row">
+          <h3>Add a Review</h3>
+          <InfoTip label="About adding a review">
+            A new review from your authenticated identity creates a revision. Earlier revisions are kept.
+          </InfoTip>
+        </div>
         <div className="field-row">
           <label className="field">
             <span>Authenticated Reviewer</span>

@@ -24,6 +24,8 @@ import CriteriaSuggestions, { criterionDraft, rowProblems } from "./CriteriaSugg
 import type { CriterionDraft } from "./CriteriaSuggestions";
 import SavedExecution from "./SavedExecution";
 import SavedTestPicker from "./SavedTestPicker";
+import InfoTip from "./InfoTip";
+import { ImportEvidenceButton } from "./EvidenceTransfer";
 
 const terms = (value: string) =>
   value
@@ -50,6 +52,7 @@ export default function RunForm({
   onRunCreated,
   onOpenVersion,
   onReserved,
+  onImported,
 }: {
   initialRun: RunResponse | null;
   initialVersion: SavedTestVersion | null;
@@ -57,6 +60,7 @@ export default function RunForm({
   onRunCreated: (run: RunResponse) => void;
   onOpenVersion: (version: SavedTestVersion) => void;
   onReserved: (execution: Execution) => void;
+  onImported: () => void;
 }) {
   const m = initialRun?.metadata;
   const d = initialVersion?.definition;
@@ -277,16 +281,19 @@ export default function RunForm({
     >
       <div className="run-form-heading">
         <h2>Configure Test</h2>
-        {(initialRun || saved) && (
-          <button
-            type="button"
-            className="new-test-button"
-            disabled={busy}
-            onClick={onNewTest}
-          >
-            New Test
-          </button>
-        )}
+        <div className="run-form-actions">
+          {(initialRun || saved) && (
+            <button
+              type="button"
+              className="new-test-button"
+              disabled={busy}
+              onClick={onNewTest}
+            >
+              New Test
+            </button>
+          )}
+          <ImportEvidenceButton onImported={onImported} hidden={!!(initialRun || saved)} />
+        </div>
       </div>
       <SavedTestPicker key={saved ? `${saved.test_id}/${saved.test_version}` : "library"}
         disabled={busy} onSelect={async (ref) => onOpenVersion(await getVersion(ref))} />
@@ -407,11 +414,12 @@ export default function RunForm({
       {!legacy ? (
         <>
           <section className="suggestion-controls">
-            <h3>Recommend Criteria</h3>
-            <p className="muted">
-              Suggestions use your objective and prompt. Review them before
-              running the test.
-            </p>
+            <div className="title-row">
+              <h3>Recommend Criteria</h3>
+              <InfoTip label="About recommended criteria">
+                Suggestions use your objective and prompt. Review them before running the test.
+              </InfoTip>
+            </div>
             <button
               className="secondary-button"
               type="button"
