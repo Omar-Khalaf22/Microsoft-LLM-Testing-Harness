@@ -179,7 +179,7 @@ try {
   assert.deepEqual(rerun.criteria, stronger.criteria);
   if (process.env.HARNESS_SCREENSHOT_DIR) {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Close saved runs" }).click();
+    await page.getByRole("button", { name: "Close Saved Runs" }).click();
     await result.screenshot({ path: join(process.env.HARNESS_SCREENSHOT_DIR, "mobile-result.png") });
     await page.setViewportSize({ width: 1440, height: 1000 });
   }

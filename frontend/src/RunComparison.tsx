@@ -3,6 +3,7 @@ import { getRun, getSuite, listSuites } from "./api";
 import { capitalize } from "./titleCase";
 import type { CriterionResult, RunResponse, RunSummary } from "./api";
 import CriterionEvidence, { isJudged } from "./CriterionEvidence";
+import { criterionNumber } from "./criterionNumber";
 
 type Loaded = { run: RunResponse | null; loading: boolean; error: string };
 
@@ -442,12 +443,23 @@ export default function RunComparison({
                     const renamed = cells.every(Boolean) && cells.some((cell) => cell!.name !== cells[0]!.name);
                                       const odd = three ? oddOneOut(cells.map(points)) : null;
                     const rowChanged = changed || !cells.every((cell) => points(cell) === points(cells[0]));
+                    // The number goes beside the criterion's name when every run gives it the same
+                    // one. Otherwise each run's own number is shown in that run's cell.
+                    const numbers = cells.map((cell, i) => (cell ? criterionNumber(loaded[i], cell) : null));
+                    const shared = numbers.every((n) => n !== null && n === numbers[0]) ? numbers[0] : null;
                     return (
                       <tr key={k} data-changed={rowChanged && odd === null}>
-                        <th scope="row" data-field-changed={rowChanged ? "true" : undefined}>{named.name}</th>
+                        <th scope="row" data-field-changed={rowChanged ? "true" : undefined}>
+                          {shared === null ? named.name : `${shared}. ${named.name}`}
+                        </th>
                         {cells.map((cell, i) => (
                           <td key={NAMES[i]} data-odd={odd === i ? "true" : undefined}>
-                            {renamed && cell && <strong>{cell.name}</strong>}
+                            {cell && (renamed || shared === null) && (
+                              <strong>
+                                {shared !== null ? cell.name
+                                  : renamed ? `${numbers[i]}. ${cell.name}` : `Criterion ${numbers[i]}`}
+                              </strong>
+                            )}
                             <div>{points(cell)}</div>
                             {cell && <CriterionEvidence row={cell} run={loaded[i]} />}
                           </td>

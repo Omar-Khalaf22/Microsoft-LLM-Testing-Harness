@@ -1,5 +1,6 @@
 import type { RunResponse } from "./api";
 import CriterionEvidence from "./CriterionEvidence";
+import { criterionNumber } from "./criterionNumber";
 import { ExportRunButton } from "./EvidenceTransfer";
 import { capitalize } from "./titleCase";
 import InfoTip from "./InfoTip";
@@ -27,13 +28,11 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
     <section className="panel result-panel" aria-label="Selected run result" data-run-id={run.id}>
       <div className="result-heading">
         <div>
-          <div className="title-row">
-            <h2>{run.metadata.test_name || "Saved Result"}</h2>
-            <InfoTip label="Run details">
-              Version {run.metadata.test_version ?? "unknown"} ·{" "}
-              {new Date(run.created_at).toLocaleString()}
-            </InfoTip>
-          </div>
+          <h2>{run.metadata.test_name || "Saved Result"}</h2>
+          <p className="muted">
+            Version {run.metadata.test_version ?? "unknown"} ·{" "}
+            {new Date(run.created_at).toLocaleString()}
+          </p>
         </div>
         <div className="result-status">
           <span className="execution-status">Execution: {capitalize(run.status)}</span>
@@ -97,7 +96,7 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
             key={c.criterion_id ?? `${c.name}-${i}`}
           >
             <div>
-              <strong>{c.name}</strong>
+              <strong>{criterionNumber(run, c)}. {c.name}</strong>
               <CriterionEvidence row={c} run={run} />
               {c.normalized_score !== null &&
                 c.normalized_score !== undefined && (

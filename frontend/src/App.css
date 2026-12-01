@@ -201,14 +201,14 @@ summary:focus-visible {
 }
 h1 {
   font:
-    700 clamp(26px, 2.6vw, 38px)/1.1 Georgia,
-    serif;
-  letter-spacing: -0.02em;
+    700 clamp(26px, 3vw, 40px)/1.15 "Segoe UI",
+    system-ui, sans-serif;
+  letter-spacing: -0.035em;
   margin: 0;
 }
 .subtitle {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   margin: 8px 0 0;
 }
 .status {
@@ -1128,11 +1128,16 @@ textarea {
 .compare-table th, .compare-table td { border-top: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .compare-table thead th { border-top: 0; color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
 .compare-table tbody th { width: 24%; font-weight: 700; }
-.compare-table tr[data-changed="true"] { background: #fff6dd; }
-.compare-table tr[data-changed="true"] > th { box-shadow: inset 4px 0 0 #c28a1b; }
+.compare-table tr[data-changed="true"] { background: #e3eafb; }
+/* A cell holding a label keeps the table's normal background, so the label itself shows the
+   highlight color. --table-bg is the panel color in light mode. */
+.compare-table tr[data-changed="true"] > td:has(> .changed-badge) { background: var(--table-bg, var(--panel)); }
+/* Slightly darker secondary text inside highlighted cells */
+.compare-table :is(tr[data-changed="true"], td[data-odd="true"], th[data-field-changed="true"]) { --muted: #525c56; }
+.compare-table tr[data-changed="true"] > th { box-shadow: inset 4px 0 0 #1e3a8a; }
 .compare-table .total-row th, .compare-table .total-row td { font-weight: 800; border-top: 2px solid var(--line); }
 .compare-text { margin: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.changed-badge { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #c28a1b; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.changed-badge { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #e3eafb; color: #1e3a8a; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .same-text { color: var(--muted); }
 .evidence-excerpts { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
 .comparison > .text-button { justify-self: start; }
@@ -1409,7 +1414,7 @@ textarea {
 .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .comparison.three-runs .compare-table { min-width: 860px; }
 .changed-tag {
-  display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 6px; background: #7a4a21; color: #fff;
+  display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 6px; background: #e3eafb; color: #1e3a8a;
   font-size: 11px; font-weight: 800; letter-spacing: .08em; vertical-align: middle;
 }
 @media (max-width: 760px) { .field-row.three { grid-template-columns: 1fr; } }
@@ -1418,10 +1423,10 @@ textarea {
 .swap-row .text-button { margin-top: 0; }
 
 /* Three runs, two the same: only the run that differs is highlighted */
-.compare-table td[data-odd="true"] { background: #fff6dd; box-shadow: inset 0 0 0 2px #c28a1b; }
+.compare-table td[data-odd="true"] { background: #e3eafb; box-shadow: inset 0 0 0 2px #1e3a8a; }
 
 /* The field name stays highlighted whenever any run differs, even when only one run's cell is marked */
-.compare-table th[data-field-changed="true"] { background: #fff6dd; box-shadow: inset 4px 0 0 #c28a1b; }
+.compare-table th[data-field-changed="true"] { background: #e3eafb; box-shadow: inset 4px 0 0 #1e3a8a; }
 
 /* Permanent black grid: a clear border between runs (columns) and between fields (rows) */
 .compare-table { border: 2px solid #000; }
@@ -1451,40 +1456,33 @@ textarea {
 .criterion-edit-fields { grid-template-columns: calc((100% - 16px) / 2.6) max-content; }
 @media (max-width: 760px) { .criterion-edit-fields { grid-template-columns: 1fr; } }
 
-/* Criteria are listed two to a line (three when Run History is collapsed), with a border between
-   neighbours. A custom criterion is taller, so it spans two rows and two regular criteria fit
-   across from it. Every card draws a left border (the outer left one for the first column), and
-   the grid draws one outer right border. Rows are separated by a matching bottom border. */
+/* Criteria are listed two to a line (three when Run History is collapsed), each in its own rounded
+   card with a gap between neighbours. A custom criterion is taller, so it spans two rows and two
+   regular criteria fit across from it. */
 .criteria-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-flow: row dense;
-  position: relative;
-  margin: 0 -22px;
-}
-/* Outer right border; the first column's own left border is the outer left border. */
-.criteria-grid::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 2px;
-  background: #a2b2a5;
-  pointer-events: none;
+  gap: 12px;
+  margin: 12px 0;
 }
 .criteria-grid[hidden] { display: none; }
-.criteria-grid > .criterion-editor { padding: 16px 22px 20px 20px; border-left: 2px solid #a2b2a5; border-bottom: 2px solid #a2b2a5; }
+.criteria-grid > .criterion-editor { min-width: 0; padding: 16px; border: 1px solid #a2b2a5; border-radius: 12px; background: var(--panel); }
+/* A floated legend is laid out inside the card instead of interrupting its top border */
+.criteria-grid > .criterion-editor > legend { float: left; width: 100%; padding: 0; margin: 0 0 12px; }
+.criteria-grid > .criterion-editor > legend + * { clear: both; }
 .criteria-grid > .criterion-editor.custom-criterion { grid-row: span 2; }
 .criteria-grid .criterion-edit-fields { grid-template-columns: minmax(0, 1fr) max-content; }
 @media (min-width: 1101px) {
   .sidebar-closed .criteria-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .criteria-grid { grid-template-columns: 1fr; margin: 0; }
-  .criteria-grid::after { display: none; }
-  .criteria-grid > .criterion-editor { padding: 16px 0 20px; border-left: 0; }
+  .criteria-grid { grid-template-columns: 1fr; }
+  .criteria-grid > .criterion-editor { padding: 14px; }
   .criteria-grid > .criterion-editor.custom-criterion { grid-row: auto; }
+}
+@media (max-width: 600px) {
+  .criteria-grid > .criterion-editor { padding: 12px; }
 }
 
 /* The page title acts as the New Test button */
@@ -1500,7 +1498,6 @@ textarea {
   text-align: left;
   cursor: pointer;
 }
-.title-home:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .title-home:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; border-radius: 4px; }
 
 /* Small "i" in a circle that holds a title's explanatory text */
@@ -1565,3 +1562,69 @@ textarea {
   .compare-selects .swap-button { justify-self: center; margin: 0; transform: rotate(90deg); }
   .compare-selects .swap-ac { grid-column: auto; grid-row: auto; }
 }
+
+/* Dark mode, using the base green palette. Light mode is not affected by anything below.
+   In the light theme --ink is both the text color and the dark surface color, so here --ink
+   becomes the light text color and the dark surfaces are given their base green explicitly. */
+:root:has(.app-shell[data-theme="dark"]) { color-scheme: dark; background: #0b1812; }
+.app-shell[data-theme="dark"] {
+  --ink: #e8f1e6;
+  --paper: #0b1812;
+  --panel: #142920;
+  --line: #2d473a;
+  --muted: #a6b8ac;
+  --green: #66cb9d;
+  --red: #ff9f93;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Surfaces that stay the base dark green */
+[data-theme="dark"] .history-sidebar, [data-theme="dark"] .sidebar-top { background: #10231c; }
+[data-theme="dark"] .history-sidebar .sidebar-content::-webkit-scrollbar-thumb { border-color: #10231c; }
+[data-theme="dark"] .status { background: #10231c; border: 1px solid #4a6b57; }
+[data-theme="dark"] .info-popover { background: #223d31; border-color: #6f8f7c; }
+[data-theme="dark"] .json-details pre { background: #07110c; }
+[data-theme="dark"] :is(.sidebar-toggle, .refresh-button, .tree-action):hover:not(:disabled) { background: #167953; }
+[data-theme="dark"] :is(.tree-badge.pinned, .tree-kind.kind-run) { color: #10231c; }
+
+/* Form controls and menus */
+[data-theme="dark"] .workspace :is(input:not([type="checkbox"]):not([type="range"]), textarea, select) { background: #0e2018; color: var(--ink); border-color: #4a6b57; }
+[data-theme="dark"] .criterion-picker-menu { background: #0e2018; border-color: #4a6b57; }
+[data-theme="dark"] .criterion-picker-menu li:hover, [data-theme="dark"] .criterion-picker-menu li[aria-selected="true"] { background: #24432f; }
+[data-theme="dark"] .workspace :focus-visible { outline-color: var(--lime); }
+
+/* Buttons */
+[data-theme="dark"] .workspace :is(.secondary-button, .text-button, .new-test-button, .back-to-test, .icon-button, .drag-handle) { background: #223b2f; color: var(--ink); border-color: #5b7a67; }
+[data-theme="dark"] .workspace :is(.secondary-button, .text-button, .new-test-button, .back-to-test, .icon-button, .drag-handle):hover:not(:disabled) { background: #2e5040; }
+[data-theme="dark"] .workspace .primary-button { background: #167953; color: #fff; }
+[data-theme="dark"] .workspace .primary-button:hover:not(:disabled) { background: var(--lime); color: #10231c; }
+[data-theme="dark"] .workspace .header-actions .secondary-button[aria-pressed="true"] { background: var(--lime); color: #10231c; border-color: var(--lime); }
+[data-theme="dark"] .workspace .criterion-actions .text-button:hover:not(:disabled),
+[data-theme="dark"] .workspace .remove-item:hover:not(:disabled) { background: #4b2521; border-color: #d0685a; color: #ffc4bb; }
+
+/* Tinted boxes and labels */
+[data-theme="dark"] :is(.scoring-box, .advanced-criteria, .execution-metrics, .approval, .response-box, .change-summary, .score-item, .review-card) { background: #1a3328; }
+[data-theme="dark"] .review-card.replaced { background: #12241b; }
+[data-theme="dark"] .execution-status { background: #223b2f; }
+[data-theme="dark"] .criterion-editor p { color: var(--muted); }
+[data-theme="dark"] .section-number { color: #10231c; }
+[data-theme="dark"] .score-ring { background: #1e3a2b; }
+[data-theme="dark"] :is(.badge, .score-total) { background: #1d4534; border-color: #2f6b50; color: #a3ebc6; }
+[data-theme="dark"] :is(.badge.fail, .score-total.bad) { background: #4b2521; border-color: #8a443b; color: #ffbcb2; }
+[data-theme="dark"] .approval-notice { background: #3e3216; color: #ffe7b0; }
+[data-theme="dark"] .suite-items li.drag-active { background: #2b4a2c; }
+
+/* Compare Runs: the clear black grid becomes a clear sage grid, and differences use black */
+[data-theme="dark"] .compare-table,
+[data-theme="dark"] .compare-table :is(th, td),
+[data-theme="dark"] .compare-table thead th,
+[data-theme="dark"] .compare-table .total-row :is(th, td) { border-color: #a2b2a5; }
+[data-theme="dark"] .workspace .comparison button { border-color: #a2b2a5; }
+[data-theme="dark"] .workspace .comparison .field select { border-color: #a2b2a5; }
+[data-theme="dark"] .compare-table tr[data-changed="true"],
+[data-theme="dark"] .compare-table td[data-odd="true"],
+[data-theme="dark"] .compare-table th[data-field-changed="true"] { background: #000; --muted: #c3cfc7; }
+[data-theme="dark"] :is(.changed-badge, .changed-tag) { background: #000; color: #fff; }
+/* In dark mode the tables are a slightly lighter dark green than the panel around them */
+[data-theme="dark"] .compare-table { --table-bg: #1d382c; background: var(--table-bg); }

@@ -127,6 +127,9 @@ export default function CriteriaSuggestions({
         const def = catalog.find((c) => c.id === row.criterion_id);
         const problems = row.included ? rowProblems(row) : {};
         const title = row.custom ? row.custom.title.trim() || "Custom Criterion" : titleCase(def?.name ?? row.criterion_id);
+        // Only included criteria are saved and run, so only they are numbered. This keeps each
+        // number the same here, in the results and in comparisons.
+        const number = row.included ? rows.slice(0, index + 1).filter((r) => r.included).length : null;
         const parametersError = `parameters-error-${row.criterion_id}`;
         const weightError = `points-error-${row.criterion_id}`;
         return (
@@ -137,7 +140,7 @@ export default function CriteriaSuggestions({
           >
             <legend>
               <span className="criterion-name">
-                <span>{title}</span>
+                <span>{number === null ? title : `${number}. ${title}`}</span>
                 {row.custom && (
                   <InfoTip label={`About ${title}`}>
                     <span className="info-line">{CUSTOM_DESCRIPTION}</span>

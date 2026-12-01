@@ -16,6 +16,8 @@ function SavedRuns({
   reloadKey,
   onOpenVersion,
   onHome,
+  dark,
+  onToggleTheme,
 }: {
   runs: RunSummary[];
   hasMore: boolean;
@@ -30,6 +32,8 @@ function SavedRuns({
   reloadKey: number;
   onOpenVersion?: (version: TestReference) => Promise<void> | void;
   onHome: () => void;
+  dark: boolean;
+  onToggleTheme: () => void;
 }) {
   return (
     <aside className="history-sidebar" aria-label="Saved tests">
@@ -52,14 +56,34 @@ function SavedRuns({
             />
           </svg>
         </button>
+        {/* Shows a moon in light mode and a sun in dark mode: the mode a click switches to. */}
+        <button
+          className="sidebar-toggle theme-toggle"
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none"
+            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {dark ? (
+              <>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
+              </>
+            ) : (
+              <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z" />
+            )}
+          </svg>
+        </button>
         <button
           className="sidebar-toggle"
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={open ? "saved-run-list" : undefined}
-          aria-label={open ? "Close saved runs" : "Open saved runs"}
-          title={open ? "Close saved runs" : "Open saved runs"}
+          aria-label={open ? "Close Saved Runs" : "Open Saved Runs"}
+          title={open ? "Close Saved Runs" : "Open Saved Runs"}
         >
           <span aria-hidden="true">☰</span>
         </button>
@@ -69,7 +93,6 @@ function SavedRuns({
         <div id="saved-run-list" className="sidebar-content">
           <div className="sidebar-heading">
             <div>
-              <p className="eyebrow">Your workspace</p>
               <div className="title-row">
                 <h2>Saved Tests</h2>
                 <InfoTip label="About saved tests">

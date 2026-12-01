@@ -11,12 +11,30 @@ import RunResults from "./RunResults";
 import { ExecutionProgress, RerunButton } from "./SavedExecution";
 import SavedRuns from "./SavedRuns";
 import SuiteRunner from "./SuiteRunner";
-import InfoTip from "./InfoTip";
 
 type HealthState = "checking" | "ok" | "unavailable";
 type View = "configure" | "results" | "compare" | "suite";
 
+// The chosen light or dark mode is kept in this browser. Storage can be blocked (for example by
+// privacy settings), in which case the page simply starts in light mode.
+const THEME_KEY = "llm-harness-theme";
+function savedDarkMode() {
+  try {
+    return window.localStorage.getItem(THEME_KEY) === "dark";
+  } catch {
+    return false;
+  }
+}
+
 function App() {
+  const [dark, setDark] = useState(savedDarkMode);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+    } catch {
+      // Without storage the mode still works until the page is reloaded.
+    }
+  }, [dark]);
   const openSequence = useRef(0);
   const autoOpen = useRef<{ id: string; sequence: number } | null>(null);
   const [health, setHealth] = useState<HealthState>("checking");
@@ -198,8 +216,11 @@ function App() {
   return (
     <div
       className={`app-shell ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}
+      data-theme={dark ? "dark" : "light"}
     >
       <SavedRuns
+        dark={dark}
+        onToggleTheme={() => setDark((value) => !value)}
         runs={runs}
         selectedRunId={selectedRun?.id}
         open={sidebarOpen}
@@ -222,16 +243,14 @@ function App() {
       <main className="workspace">
         <header className="page-header">
           <div>
-            <div className="title-row">
-              <h1>
-                <button type="button" className="title-home" onClick={startNewTest} title="New Test">
-                  LLM Testing Harness
-                </button>
-              </h1>
-              <InfoTip label="About this tool">
-                Run prompts, evaluate responses, and inspect structured test results.
-              </InfoTip>
-            </div>
+            <h1>
+              <button type="button" className="title-home" onClick={startNewTest} title="New Test">
+                LLM Testing Harness
+              </button>
+            </h1>
+            <p className="subtitle">
+              Run prompts, evaluate responses, and inspect structured test results.
+            </p>
           </div>
           <div className="header-actions">
             <button type="button" className="secondary-button" aria-pressed={view === "suite"}
