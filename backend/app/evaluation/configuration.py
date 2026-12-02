@@ -21,11 +21,24 @@ class CriterionConfiguration(BaseModel):
     parameters: dict = Field(default_factory=dict)
     weight: float
     method: str | None = Field(default=None, max_length=100)
+    critical: bool = False
+    critical_minimum_percent: float | None = None
 
     @field_validator("weight", mode="before")
     @classmethod
     def points(cls, value):
         return float(allocation(value))
+
+    @field_validator("critical_minimum_percent", mode="before")
+    @classmethod
+    def minimum_percent(cls, value):
+        try:
+            return float(allocation(value, allow_zero=True))
+        except ValueError:
+            raise ValueError(
+                "Critical minimum must be a finite JSON number from 0 to 100 "
+                "with at most two decimal places."
+            ) from None
 
     @model_validator(mode="after")
     def supported_parameters(self):
@@ -39,6 +52,13 @@ class CriterionConfiguration(BaseModel):
                     "Custom criteria require a custom_ ID with 32 lowercase hex digits."
                 )
             self.parameters = CustomRules.model_validate(self.parameters).model_dump()
+        if self.method == CUSTOM_RUBRIC_METHOD and self.critical:
+            if self.critical_minimum_percent is None:
+                raise ValueError("A critical custom rubric requires critical_minimum_percent.")
+        elif self.critical_minimum_percent is not None:
+            raise ValueError(
+                "critical_minimum_percent is only allowed for critical custom rubrics."
+            )
         return self
 
     @model_serializer(mode="wrap")
@@ -46,6 +66,10 @@ class CriterionConfiguration(BaseModel):
         result = handler(self)
         if self.method is None:
             result.pop("method", None)
+        if not self.critical:
+            result.pop("critical", None)
+        if self.critical_minimum_percent is None:
+            result.pop("critical_minimum_percent", None)
         return result
 
 

@@ -1,6 +1,7 @@
 """Run the configured model, evaluate the approved rubric, and commit immutable evidence."""
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from time import perf_counter
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
@@ -16,6 +17,34 @@ from .repository import ResultRepository
 from .scoring import score_response
 from .validators import evaluate_selected
 from .weights import ScoringWeights
+
+
+def _critical_outcome(selected, criteria, score):
+    critical = [row for row in selected or [] if row.get("critical")]
+    if not critical:
+        return {}
+    outcome = {"overall_status": "incomplete", "failed_critical_criteria": []}
+    if score is None:
+        return outcome
+    results = {criterion.criterion_id: criterion for criterion in criteria}
+    failed = []
+    for row in critical:
+        criterion_id = row["criterion_id"]
+        result = results[criterion_id]
+        if "critical_minimum_percent" in row:
+            passed = Decimal(str(result.normalized_score)) * 100 >= Decimal(
+                str(row["critical_minimum_percent"])
+            )
+        else:
+            passed = result.passed
+        if passed is None:
+            return outcome
+        if passed is False:
+            failed.append(criterion_id)
+    return {
+        "overall_status": "failed" if failed else "passed",
+        "failed_critical_criteria": failed,
+    }
 
 
 def _total_tokens(usage: dict) -> int | None:
@@ -216,6 +245,7 @@ class TestExecutor:
             created_at=datetime.now(UTC).isoformat(),
             error=error,
             metadata={
+                **_critical_outcome(selected, criteria, score),
                 "base_system_prompt": request.base_system_prompt,
                 "custom_system_prompt": request.custom_system_prompt,
                 "resolved_system_prompt": instructions,
