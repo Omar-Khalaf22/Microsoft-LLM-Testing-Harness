@@ -115,33 +115,33 @@ def test_decimal_points_and_literal_schema_property_names_are_preserved(monkeypa
 
 
 @pytest.mark.parametrize(
-    "payload",
+    ("payload", "attempts"),
     [
-        {"suggestions": [row("invented")]},
-        {"suggestions": [row("semantic_similarity")]},
-        {"suggestions": [row("json_field_type")]},
-        {"suggestions": [row("valid_json", {"extra": 1})]},
-        {"suggestions": [row("numeric_range", {"minimum": 5, "maximum": 1})]},
-        {"suggestions": [row("regex_match", {"pattern": "["})]},
-        {"suggestions": [row("json_schema", {"schema": {"$ref": "https://example.invalid"}})]},
-        {"suggestions": [row(points=50), row(points=50)]},
-        {"suggestions": [{**row(), "reason": " \n"}]},
-        {"suggestions": [row()], "approved": True},
-        {"suggestions": []},
-        '{"suggestions": [], "suggestions": []}',
-        '{"suggestions": [], "unexpected": NaN}',
-        "not json",
-        "```json\n{}\n```",
-        pytest.param(" " * 100_001, id="oversized-response"),
+        ({"suggestions": [row("invented")]}, 1),
+        ({"suggestions": [row("semantic_similarity")]}, 2),
+        ({"suggestions": [row("json_field_type")]}, 2),
+        ({"suggestions": [row("valid_json", {"extra": 1})]}, 2),
+        ({"suggestions": [row("numeric_range", {"minimum": 5, "maximum": 1})]}, 2),
+        ({"suggestions": [row("regex_match", {"pattern": "["})]}, 2),
+        ({"suggestions": [row("json_schema", {"schema": {"$ref": "https://example.invalid"}})]}, 2),
+        ({"suggestions": [row(points=50), row(points=50)]}, 2),
+        ({"suggestions": [{**row(), "reason": " \n"}]}, 2),
+        ({"suggestions": [row()], "approved": True}, 2),
+        ({"suggestions": []}, 2),
+        ('{"suggestions": [], "suggestions": []}', 2),
+        ('{"suggestions": [], "unexpected": NaN}', 2),
+        ("not json", 2),
+        ("```json\n{}\n```", 2),
+        pytest.param(" " * 100_001, 2, id="oversized-response"),
     ],
 )
-def test_invalid_output_is_not_saved_or_replaced_by_demo(monkeypatch, payload):
+def test_invalid_output_is_not_saved_or_replaced_by_demo(monkeypatch, payload, attempts):
     provider, http = live(monkeypatch, payload)
     repo = Mock()
     response = post(provider, repo)
     assert response.status_code == 502, response.text
     repo.save.assert_not_called()
-    http.assert_awaited_once()
+    assert http.await_count == attempts
 
 
 @pytest.mark.parametrize("points", [True, "100", 0, -1, 100.001, 99.99, float("nan"), float("inf")])
@@ -152,41 +152,43 @@ def test_invalid_allocations_rejected_in_full(monkeypatch, points):
 
 
 @pytest.mark.parametrize(
-    "choice",
+    ("choice", "attempts"),
     [
-        {"finish_reason": "length", "message": {"content": "{}"}},
-        {"finish_reason": "stop", "message": {"content": "{}", "refusal": "private"}},
-        {"finish_reason": "stop", "message": {"content": None}},
-        {"finish_reason": "stop", "message": []},
-        {"message": {"content": "{}"}},
-        {},
+        ({"finish_reason": "length", "message": {"content": "{}"}}, 2),
+        ({"finish_reason": "stop", "message": {"content": "{}", "refusal": "private"}}, 1),
+        ({"finish_reason": "content_filter", "message": {"content": None}}, 1),
+        ({"finish_reason": "stop", "message": {"content": None}}, 2),
+        ({"finish_reason": "stop", "message": []}, 2),
+        ({"message": {"content": "{}"}}, 2),
+        ({}, 2),
     ],
 )
-def test_refused_truncated_or_malformed_responses_are_not_saved(monkeypatch, choice):
-    provider, _ = live(monkeypatch, choice=choice)
+def test_refused_truncated_or_malformed_responses_are_not_saved(monkeypatch, choice, attempts):
+    provider, http = live(monkeypatch, choice=choice)
     repo = Mock()
     assert post(provider, repo).status_code == 502
     repo.save.assert_not_called()
+    assert http.await_count == attempts
 
 
 @pytest.mark.parametrize("status", [401, 429, 500])
-def test_provider_http_errors_are_sanitized_without_retries(monkeypatch, status):
+def test_provider_http_errors_are_sanitized(monkeypatch, status):
     provider, http = live(monkeypatch, status=status)
     repo = Mock()
     response = post(provider, repo)
     assert response.status_code == 502 and "test-only" not in response.text
     assert response.json()["detail"]["code"] == "assistant_provider_error"
-    http.assert_awaited_once()
+    assert http.await_count == (1 if status == 401 else 2)
     repo.save.assert_not_called()
 
 
-def test_timeout_is_504_and_does_not_save_or_retry(monkeypatch):
+def test_timeout_retries_once_and_returns_504_without_saving(monkeypatch):
     provider, http = live(monkeypatch)
     http.side_effect = httpx.ReadTimeout("private credential")
     repo = Mock()
     response = post(provider, repo)
     assert response.status_code == 504 and "private credential" not in response.text
-    http.assert_awaited_once()
+    assert http.await_count == 2
     repo.save.assert_not_called()
 
 

@@ -121,7 +121,10 @@ def judge_custom_rubric(*, criterion_id, parameters, task, response, invoke):
         }
     )
     score, rationale = _score_and_rationale(raw)
-    evidence = validated_excerpts(raw["evidence"], reference=reference, answer=response)
+    try:
+        evidence = validated_excerpts(raw["evidence"], reference=reference, answer=response)
+    except ValueError as exc:
+        raise InvalidJudgment(str(exc)) from exc
     return score, rationale, evidence
 
 

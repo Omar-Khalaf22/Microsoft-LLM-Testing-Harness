@@ -15,12 +15,17 @@ from app.evaluation.interpretation import PREVIEW_INSTRUCTIONS
 MAX_PROVIDER_BODY_BYTES = 2_000_000
 
 
+class InvalidProviderOutput(ValueError):
+    pass
+
+
 @dataclass(frozen=True)
 class ProviderResponse:
     text: str
     model: str
     usage: dict[str, int | None]
     model_reported: bool = True
+    refused: bool = False
 
 
 class DemoProvider:
@@ -121,7 +126,7 @@ class OpenAICompatibleProvider:
         except (HTTPError, URLError, TimeoutError) as exc:
             raise RuntimeError(f"Model request failed: {exc}") from exc
         if len(raw) > MAX_PROVIDER_BODY_BYTES:
-            raise ValueError("Model response exceeds the supported size.")
+            raise InvalidProviderOutput("Model response exceeds the supported size.")
         body = json.loads(raw)
 
         usage = body.get("usage")
@@ -135,8 +140,16 @@ class OpenAICompatibleProvider:
                 return int(value)
             return None
 
+        choice = body["choices"][0]
+        message = choice["message"]
+        refused = choice.get("finish_reason") == "content_filter" or (
+            isinstance(message, dict) and bool(message.get("refusal"))
+        )
         return ProviderResponse(
-            text=body["choices"][0]["message"]["content"],
+            text=message.get("content")
+            if refused and isinstance(message, dict)
+            else message["content"],
+            refused=refused,
             model=body.get("model", model),
             model_reported=isinstance(body.get("model"), str) and bool(body["model"].strip()),
             usage={
