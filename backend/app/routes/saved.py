@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.evaluation.interpretation import request_interpretation
-from app.models import SuiteRevision, TestVersion
+from app.models import SuiteRevision, TestRun, TestVersion
 from app.schemas.saved import (
     DraftInput,
     ExecutionInput,
+    ExecutionParameters,
+    ExecutionSettingsView,
     ExecutionView,
     PreviewInput,
     PreviewView,
@@ -49,7 +51,7 @@ from app.storage.executions import (
     retrieve_execution,
     save_preview,
 )
-from app.storage.records import TestReference
+from app.storage.records import ProfileSelection, TestReference
 
 
 class SavedRoute(APIRoute):
@@ -156,6 +158,47 @@ def version(test_id: str, version: int, session: DB, access: Access):
     )
 
 
+def _profile_view(profile):
+    return ProfileView(**{key: getattr(profile, key) for key in ProfileView.model_fields})
+
+
+@router.get(
+    "/tests/{test_id}/versions/{version}/execution-settings",
+    response_model=ExecutionSettingsView,
+    tags=["executions"],
+)
+def latest_execution_settings(test_id: str, version: int, session: DB, access: Access):
+    saved = get_test_version(session, access, TestReference(test_id=test_id, test_version=version))
+    run = session.scalar(
+        select(TestRun)
+        .where(TestRun.project_id == access.project_id, TestRun.test_version_id == saved.id)
+        .order_by(TestRun.created_at.desc(), TestRun.id.desc())
+        .limit(1)
+    )
+    if run is None:
+        return ExecutionSettingsView()
+    snapshot = run.configuration.get("snapshot", {})
+    archived = snapshot.get("profile")
+    if archived is None:
+        return ExecutionSettingsView(
+            run_id=run.id,
+            compatibility_error="This historical run has no approved profile snapshot. "
+            "Choose a profile for a new execution.",
+        )
+    profile = ProfileSelection.model_validate(archived)
+    compatibility_error = None
+    try:
+        resolve_archived(get_settings(), profile)
+    except Conflict as exc:
+        compatibility_error = str(exc)
+    return ExecutionSettingsView(
+        run_id=run.id,
+        profile=_profile_view(profile),
+        parameters=profile.parameters,
+        compatibility_error=compatibility_error,
+    )
+
+
 @router.post(
     "/tests/{test_id}/versions", response_model=VersionView, status_code=201, tags=["tests"]
 )
@@ -189,22 +232,17 @@ def _approved(session, access, ref):
 
 @router.get("/model-profiles", response_model=list[ProfileView], tags=["executions"])
 def model_profiles(access: Access):
-    return [
-        ProfileView(
-            profile_id=p.profile_id,
-            profile_revision=p.profile_revision,
-            provider=p.provider,
-            requested_model=p.requested_model,
-            parameters=p.parameters,
-        )
-        for p in profiles(get_settings()).values()
-    ]
+    return [_profile_view(p) for p in profiles(get_settings()).values()]
 
 
 @router.post("/previews", response_model=PreviewView, status_code=201, tags=["executions"])
 def preview(body: PreviewInput, session: DB, access: Access):
     settings = get_settings()
-    profile = resolve_profile(settings, body.profile_id)
+    profile = resolve_profile(
+        settings,
+        body.profile_id,
+        body.parameters.effective() if body.parameters is not None else None,
+    )
     with session.begin():
         version = _approved(session, access, body.test)
         task, instructions = version.prompt, version.evaluation_definition["resolved_system_prompt"]
@@ -214,7 +252,8 @@ def preview(body: PreviewInput, session: DB, access: Access):
     with session.begin():
         saved = save_preview(session, access, body.test, profile, **diagnostic)
         return PreviewView(
-            **body.model_dump(),
+            **body.model_dump(exclude={"parameters"}),
+            parameters=ExecutionParameters.model_validate(profile.parameters),
             preview_id=saved.id,
             status=saved.status,
             interpretation=saved.interpretation,
@@ -306,7 +345,16 @@ def new_suite_revision(suite_id: str, body: SuiteRevisionInput, session: DB, acc
 @router.post("/executions", response_model=ExecutionView, status_code=202, tags=["executions"])
 def execute(body: ExecutionInput, session: DB, access: Access):
     settings = get_settings()
-    selected = [resolve_profile(settings, profile_id) for profile_id in body.profile_ids]
+    selected = [
+        resolve_profile(
+            settings,
+            profile_id,
+            body.profile_parameters[profile_id].effective()
+            if profile_id in body.profile_parameters
+            else None,
+        )
+        for profile_id in body.profile_ids
+    ]
     with session.begin():
         return reserve_attempts(
             session,

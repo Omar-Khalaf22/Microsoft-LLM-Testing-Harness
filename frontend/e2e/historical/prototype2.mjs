@@ -1,3 +1,4 @@
+// HISTORICAL: pre-final UI flows, retained as reference only. Use npm run test:e2e.
 // Requires the backend (demo provider) and frontend to be running; never uses a real API key.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -107,7 +108,7 @@ try {
     .getByRole("button", { name: "Run and Save Test", exact: true })
     .click();
   await page.getByRole("heading", { name, exact: true }).waitFor();
-  await page.getByText(/Version 1 ·/).waitFor();
+  await page.getByRole("region", { name: "Selected run result" }).getByText(/Version 1 ·/).waitFor();
   await page.getByRole("button", { name: "Back to Test", exact: true }).click();
   await page.getByText("System Instructions", { exact: true }).click();
   await page
@@ -118,7 +119,7 @@ try {
     .getByRole("button", { name: "Run and Save Test", exact: true })
     .click();
   await page.getByRole("heading", { name, exact: true }).waitFor();
-  await page.getByText(/Version 2 ·/).waitFor();
+  await page.getByRole("region", { name: "Selected run result" }).getByText(/Version 2 ·/).waitFor();
   if (process.env.HARNESS_SCREENSHOT_DIR) {
     await page.screenshot({
       path: `${process.env.HARNESS_SCREENSHOT_DIR}/desktop.png`,

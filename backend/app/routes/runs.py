@@ -14,6 +14,7 @@ from app.repositories.prototype_runs import PostgresResultRepository, UnknownTes
 from app.repositories.recommendations import RecommendationRepository
 from app.routes.assistant import get_recommendation_repository
 from app.schemas.runs import RunCreateRequest, RunResponse
+from app.services.model_profiles import profiles
 from app.services.run_service import create_run
 from app.storage.access import AccessContext, get_access
 
@@ -29,6 +30,10 @@ def get_executor(
     """
     try:
         settings = get_settings()
+        if settings.auth_mode == "browser_session" and request.model not in {
+            profile.requested_model for profile in profiles(settings).values()
+        }:
+            raise HTTPException(422, "Choose a server-approved target model.")
         provider_name = settings.llm_provider.strip().lower()
         if provider_name == "demo":
             provider = DemoProvider()
@@ -40,6 +45,8 @@ def get_executor(
         else:
             raise ValueError("Unsupported provider configuration")
         return TestExecutor(provider, PostgresResultRepository(SessionLocal, access))
+    except HTTPException:
+        raise
     except Exception:
         # Dependency errors occur before the route function's error boundary.
         raise HTTPException(status_code=500, detail="The run could not be completed.") from None

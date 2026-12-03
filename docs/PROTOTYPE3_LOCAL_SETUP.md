@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Prototype 3 local setup (Windows PowerShell)
 
 Apply Omar's package to the exact integrated baseline first. See the package's

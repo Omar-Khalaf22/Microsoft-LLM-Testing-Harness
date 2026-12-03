@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import {
   defaultWeights,
   scoringLabels,
-  runEvaluation,
   listCriteria,
   suggestCriteria,
   approveVersion,
@@ -32,15 +30,17 @@ const terms = (value: string) =>
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean);
-function selection(rows: CriterionDraft[]): CriterionConfiguration[] | null {
+function selection(rows: CriterionDraft[], catalog: CriterionDefinition[]): CriterionConfiguration[] | null {
   const chosen = rows.filter((r) => r.included);
-  if (!chosen.length || chosen.length > 100 || chosen.some((r) => Object.keys(rowProblems(r)).length))
+  if (chosen.some(row => !row.custom && !catalog.some(definition => definition.id === row.criterion_id))) return null;
+  if (!chosen.length || chosen.length > 100 || chosen.some((r) => Object.keys(rowProblems(r, catalog.find(c => c.id === r.criterion_id))).length))
     return null;
   const parsed = chosen.map((r) => ({
     criterion_id: r.criterion_id,
     ...(r.method ? { method: r.method } : {}),
     parameters: r.custom ? { ...r.custom } : JSON.parse(r.parametersText) as Record<string, unknown>,
     weight: Number(r.weightText),
+    ...(r.critical ? { critical: true, ...(r.custom ? { critical_minimum_percent: Number(r.criticalMinimumText ?? "100") } : {}) } : {}),
   }));
   if (parsed.reduce((s, c) => s + Math.round(c.weight * 100), 0) !== 10000) return null;
   return parsed;
@@ -49,18 +49,18 @@ export default function RunForm({
   initialRun,
   initialVersion,
   onNewTest,
-  onRunCreated,
   onOpenVersion,
   onReserved,
   onImported,
+  libraryRevision,
 }: {
   initialRun: RunResponse | null;
   initialVersion: SavedTestVersion | null;
   onNewTest: () => void;
-  onRunCreated: (run: RunResponse) => void;
   onOpenVersion: (version: SavedTestVersion) => void;
   onReserved: (execution: Execution) => void;
   onImported: () => void;
+  libraryRevision?: number;
 }) {
   const m = initialRun?.metadata;
   const d = initialVersion?.definition;
@@ -71,8 +71,6 @@ export default function RunForm({
   const [testName, setTestName] = useState(initialVersion?.name ?? m?.test_name ?? "");
   const [prompt, setPrompt] = useState(d?.prompt ?? initialRun?.prompt ?? "");
   const [objective, setObjective] = useState(d?.objective ?? m?.objective ?? "");
-  const [model, setModel] = useState(m?.requested_model ?? "gpt-4.1-mini");
-  const [temperature, setTemperature] = useState(m?.temperature ?? 0.2);
   const [base, setBase] = useState(d?.base_system_prompt ?? m?.base_system_prompt ?? "");
   const [custom, setCustom] = useState(d?.custom_system_prompt ?? m?.custom_system_prompt ?? "");
   const [legacy, setLegacy] = useState(d ? !!l : Boolean(initialRun && !m?.criteria));
@@ -94,17 +92,12 @@ export default function RunForm({
   const [recommendation, setRecommendation] = useState<Recommendation | null>(
     m?.generated_configuration ?? null,
   );
-  const [approved, setApproved] = useState(false);
-  const [approvalNotice, setApprovalNotice] = useState("");
   const [catalog, setCatalog] = useState<CriterionDefinition[]>([]);
   const [catalogError, setCatalogError] = useState("");
   const [catalogRetry, setCatalogRetry] = useState(0);
   const [generating, setGenerating] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const inFlight = useRef(false);
   const generateController = useRef<AbortController | null>(null);
-  const submitController = useRef<AbortController | null>(null);
   useEffect(() => {
     const c = new AbortController();
     listCriteria(c.signal)
@@ -123,11 +116,10 @@ export default function RunForm({
   useEffect(
     () => () => {
       generateController.current?.abort();
-      submitController.current?.abort();
     },
     [],
   );
-  const parsed = selection(rows);
+  const parsed = selection(rows, catalog);
   const total = rows
     .filter((r) => r.included)
     .reduce((s, r) => s + (Number(r.weightText) || 0), 0);
@@ -141,19 +133,11 @@ export default function RunForm({
     ) &&
     Object.values(weights).reduce((s, v) => s + Math.round(v * 100), 0) ===
       10000;
-  const busy = generating || submitting || writing;
-  const inline = !saved && !m?.execution_id && (legacy || !rows.some((row) => row.custom));
+  const busy = generating || writing;
   const canSave = !!testName.trim() && !!prompt.trim() && (legacy ? legacyValid : !!parsed);
   // Any edit that changes what the user reviewed withdraws approval and says why, because
   // some of these fields (system instructions) sit in a collapsed section away from the box.
-  function clearApproval(reason: string) {
-    if (approved)
-      setApprovalNotice(
-        `Approval was cleared because ${reason}. Review the criteria and approve them again.`,
-      );
-    setApproved(false);
-    setDirty(true);
-  }
+  function clearApproval(_reason: string) { setDirty(true); }
   function changeRows(
     next: CriterionDraft[],
     reason = "the criteria were edited",
@@ -177,7 +161,7 @@ export default function RunForm({
       if (c.signal.aborted) return;
       setRecommendation(result);
       setLegacy(false);
-      const manual = rows.filter((r) => !r.reason);
+      const manual = rows.filter((r) => !r.reason || r.manual || r.critical || r.custom);
       changeRows([
         ...manual,
         ...result.suggestions.filter((s) => !manual.some((r) => r.criterion_id === s.criterion_id))
@@ -217,66 +201,10 @@ export default function RunForm({
       setWriting(false);
     }
   }
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (
-      inFlight.current ||
-      !inline ||
-      busy ||
-      !testName.trim() ||
-      !prompt.trim() ||
-      (legacy ? !legacyValid : !parsed || !approved)
-    )
-      return;
-    inFlight.current = true;
-    setSubmitting(true);
-    setError("");
-    const c = new AbortController();
-    submitController.current = c;
-    try {
-      const result = await runEvaluation(
-        {
-          test_name: testName.trim(),
-          prompt,
-          objective,
-          model,
-          temperature,
-          base_system_prompt: base,
-          custom_system_prompt: custom,
-          ...(legacy
-            ? {
-                weights,
-                expected_keywords: terms(keywords),
-                forbidden_terms: terms(forbidden),
-                minimum_length: minLength,
-                minimum_sentences: sentences,
-              }
-            : {
-                criteria: parsed!,
-                configuration_state: "approved" as const,
-                ...(recommendation
-                  ? { recommendation_id: recommendation.recommendation_id }
-                  : {}),
-              }),
-          ...(m?.test_id
-            ? { test_id: m.test_id, test_version: m.test_version }
-            : {}),
-        },
-        c.signal,
-      );
-      if (!c.signal.aborted) onRunCreated(result);
-    } catch (e) {
-      if (!c.signal.aborted)
-        setError(e instanceof Error ? e.message : "The run could not be saved");
-    } finally {
-      inFlight.current = false;
-      if (!c.signal.aborted) setSubmitting(false);
-    }
-  }
   return (
     <form
       className="panel run-form"
-      onSubmit={(e) => void submit(e)}
+      onSubmit={(e) => e.preventDefault()}
       aria-busy={busy}
     >
       <div className="run-form-heading">
@@ -292,11 +220,14 @@ export default function RunForm({
               New Test
             </button>
           )}
-          <ImportEvidenceButton onImported={onImported} hidden={!!(initialRun || saved)} />
+          <ImportEvidenceButton onImported={onImported} />
         </div>
       </div>
-      <SavedTestPicker key={saved ? `${saved.test_id}/${saved.test_version}` : "library"}
-        disabled={busy} onSelect={async (ref) => onOpenVersion(await getVersion(ref))} />
+      <details className="saved-picker-details">
+        <summary>Open a saved test version</summary>
+        <SavedTestPicker key={saved ? `${saved.test_id}/${saved.test_version}` : "library"}
+          reloadKey={libraryRevision} disabled={busy} onSelect={async (ref) => onOpenVersion(await getVersion(ref))} />
+      </details>
       {saved && <p role="status" className="muted">
         {saved.state === "approved" ? "Approved" : "Draft"} version {saved.test_version}
         {dirty ? " · Unsaved changes" : ""}
@@ -318,6 +249,7 @@ export default function RunForm({
         <label className="field">
           <span>Test Name</span>
           <input
+            aria-label="Test Name"
             required
             maxLength={100}
             value={testName}
@@ -327,6 +259,7 @@ export default function RunForm({
         <label className="field">
           <span>Testing Objective</span>
           <textarea
+            aria-label="Testing Objective"
             rows={2}
             maxLength={2000}
             value={objective}
@@ -341,6 +274,7 @@ export default function RunForm({
         <label className="field">
           <span>Test Prompt</span>
           <textarea
+            aria-label="Test Prompt"
             rows={4}
             required
             maxLength={10000}
@@ -349,36 +283,7 @@ export default function RunForm({
             placeholder="What should the model respond to?"
           />
         </label>
-        {inline && <div className="field-row">
-          <label className="field">
-            <span>Model</span>
-            <input
-              required
-              maxLength={200}
-              list="models"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-            />
-            <datalist id="models">
-              <option value="gpt-4.1-mini" />
-              <option value="gpt-5.4-mini" />
-              <option value="gpt-5.4" />
-              <option value="demo-json-v1" />
-              <option value="demo-strong-v1" />
-            </datalist>
-          </label>
-          <label className="field">
-            <span>Temperature</span>
-            <input
-              type="number"
-              min={0}
-              max={2}
-              step={0.1}
-              value={temperature}
-              onChange={(e) => setTemperature(Number(e.target.value))}
-            />
-          </label>
-        </div>}
+
         <details className="advanced-criteria">
           <summary>System Instructions</summary>
           <div className="advanced-criteria-controls">
@@ -435,7 +340,7 @@ export default function RunForm({
                 {recommendation.provider === "local_demo"
                   ? "Demo suggestions · no LLM request was made."
                   : `Suggested by ${recommendation.assistant_model}.`}{" "}
-                Changes below become your approved configuration.
+                Suggestions remain drafts. Existing manual, custom and mandatory rows are retained; review the allocations before saving.
               </p>
             )}
           </section>
@@ -460,7 +365,7 @@ export default function RunForm({
             className={`score-total ${parsed ? "" : "bad"}`}
             aria-live="polite"
           >
-            Allocated: {total.toFixed(2)} / 100.00
+            {rows.filter(r => r.included).length} selected · Allocated: {total.toFixed(2)} / 100.00 · Remaining: {(100 - total).toFixed(2)}
           </output>
           {!parsed && rows.length > 0 && (
             <p className="error-text">
@@ -468,24 +373,7 @@ export default function RunForm({
               positive points with up to two decimals totaling 100.00.
             </p>
           )}
-          {inline && <label className="check-field approval">
-            <input
-              type="checkbox"
-              checked={approved}
-              disabled={busy || !parsed}
-              onChange={(e) => {
-                setApproved(e.target.checked);
-                if (e.target.checked) setApprovalNotice("");
-              }}
-            />
-            I reviewed and approve these criteria, parameters, and point
-            allocations.
-          </label>}
-          {approvalNotice && !approved && (
-            <p role="status" className="approval-notice">
-              {approvalNotice}
-            </p>
-          )}
+
         </>
       ) : (
         <fieldset className="form-fields scoring-box" disabled={busy}>
@@ -576,10 +464,7 @@ export default function RunForm({
           disabled={busy || dirty || !canSave} onClick={() => void write(true)}>
           Approve Version
         </button>}
-        {inline && <button className="primary-button" type="submit"
-          disabled={busy || (legacy ? !legacyValid : !parsed || !approved)}>
-          {submitting ? "Running and Saving…" : "Run and Save Test"}
-        </button>}
+
       </div>
       {saved?.state === "approved" && !dirty && (
         <SavedExecution key={saved.test_version} test={saved} onReserved={onReserved} />

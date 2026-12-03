@@ -1,4 +1,4 @@
-name: CI
+name: Final integration CI
 
 on:
   push:
@@ -7,73 +7,134 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
-
     defaults:
       run:
         working-directory: backend
-
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: llm_harness
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: llm_harness_test
-        ports:
-          - 5432:5432
+          POSTGRES_USER: harness_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: harness_test
+        ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U llm_harness -d llm_harness_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
+          --health-cmd "pg_isready -U harness_test -d harness_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
     env:
-      DATABASE_URL: postgresql+psycopg://llm_harness:test@localhost:5432/llm_harness_test
-
+      DATABASE_URL: postgresql+psycopg://harness_test:local_ci_only@127.0.0.1:5432/harness_test
+      APP_ENV: development
+      AUTH_MODE: development
+      DEV_SUBJECT: ci-user
+      LLM_PROVIDER: demo
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/pyproject.toml
-
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[dev]"
-      - run: alembic upgrade head
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: pytest -v
+          cache-dependency-path: backend/constraints.prototype3.txt
+      - run: python -m pip install -c constraints.prototype3.txt -e ".[dev]"
+      - run: python -m alembic upgrade head
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
       - run: python -m app.storage.schema --check
+      - run: python -m pytest -q --junitxml=results.xml
 
   frontend:
     runs-on: ubuntu-latest
-
     defaults:
       run:
         working-directory: frontend
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
       - run: npm run build
+        env:
+          VITE_API_BASE_URL: http://stale-laptop.invalid:8001
+      - run: '! rg -l "stale-laptop.invalid" dist/assets/*.js'
+
+  browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: harness_browser
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: harness_browser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U harness_browser -d harness_browser"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://harness_browser:local_ci_only@127.0.0.1:5432/harness_browser
+      APP_ENV: development
+      AUTH_MODE: browser_session
+      DEV_SUBJECT: ""
+      LLM_PROVIDER: demo
+      BROWSER_SESSION_SECURE_COOKIE: "false"
+      BROWSER_SESSION_TRUSTED_ORIGINS: '["http://127.0.0.1:8031"]'
+      CORS_ORIGINS: '[]'
+      TARGET_PROFILES: '[{"profile_id":"demo-json-v1","model":"demo-json-v1","temperature":0.2},{"profile_id":"demo-strong-v1","model":"demo-strong-v1","temperature":0.2},{"profile_id":"demo-model-default","model":"demo-json-v1","supports_temperature":false}]'
+      HARNESS_UI_URL: http://127.0.0.1:8031
+      HARNESS_API_URL: http://127.0.0.1:8031
+      HARNESS_SCREENSHOT_DIR: ../verification/screenshots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: python -m pip install -c backend/constraints.prototype3.txt -e "backend[dev]"
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npm run build
+        working-directory: frontend
+      - run: |
+          mkdir -p backend/static
+          cp -R frontend/dist/. backend/static/
+          cd backend
+          python -m alembic upgrade head
+          python -m uvicorn verification_server:app --app-dir tests --host 127.0.0.1 --port 8031 --workers 1 --no-access-log > ../verification-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8031/ready; then exit 0; fi
+            sleep 0.5
+          done
+          exit 1
+      - run: npm run test:e2e && npm run test:e2e:sessions
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            verification-server.log
+            verification/screenshots
 
   package-config:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose -f docker-compose.prototype3.yml config --quiet
-      - run: docker build -t llm-harness-p3:ci .
-      - run: |
-          curl -fsSL https://github.com/Azure/bicep/releases/latest/download/bicep-linux-x64 -o /tmp/bicep
-          chmod +x /tmp/bicep
-          /tmp/bicep build deployment/main.bicep --outfile /tmp/main.json
-          /tmp/bicep build deployment/app.bicep --outfile /tmp/app.json
+      - run: docker compose -f docker-compose.final.yml config --quiet
+      - run: docker build -t llm-harness-final:ci .
+
+  windows-scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $errors = $null
+          foreach ($file in Get-ChildItem scripts, deployment/appservice -Filter *.ps1 -Recurse) {
+            [Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { throw "PowerShell parse errors in $($file.Name): $errors" }
+          }

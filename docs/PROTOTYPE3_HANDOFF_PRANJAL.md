@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Internal storage handoff — Pranjal
 
 You own HTTP DTOs, routes, OpenAPI, profile management, preview calls, suite scheduling,

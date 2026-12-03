@@ -1,3 +1,4 @@
+# HISTORICAL prototype orchestration. Use scripts/Start-Local.ps1 and docker-compose.final.yml for this final integration.
 # Isolated PostgreSQL 16 for local Prototype 2 review. No production credentials.
 services:
   postgres:

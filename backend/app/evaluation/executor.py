@@ -1,6 +1,7 @@
 """Run the configured model, evaluate the approved rubric, and commit immutable evidence."""
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from time import perf_counter
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
@@ -16,6 +17,48 @@ from .repository import ResultRepository
 from .scoring import score_response
 from .validators import evaluate_selected
 from .weights import ScoringWeights
+
+
+def _critical_outcome(selected, criteria, score):
+    critical = [row for row in selected or [] if row.get("critical")]
+    if not critical:
+        return {}
+    outcome = {"overall_status": "incomplete", "failed_critical_criteria": []}
+    if score is None:
+        return outcome
+    results = {criterion.criterion_id: criterion for criterion in criteria}
+    failed = []
+    for row in critical:
+        criterion_id = row["criterion_id"]
+        result = results[criterion_id]
+        if "critical_minimum_percent" in row:
+            passed = Decimal(str(result.normalized_score)) * 100 >= Decimal(
+                str(row["critical_minimum_percent"])
+            )
+        else:
+            passed = result.passed
+        if passed is None:
+            return outcome
+        if passed is False:
+            failed.append(criterion_id)
+    return {
+        "overall_status": "failed" if failed else "passed",
+        "failed_critical_criteria": failed,
+    }
+
+
+def _total_tokens(usage: dict) -> int | None:
+    """Return reported token usage without inventing missing values."""
+    if not isinstance(usage, dict):
+        return None
+    total = usage.get("total_tokens")
+    if type(total) is int and total >= 0:
+        return total
+    input_tokens = usage.get("input_tokens")
+    output_tokens = usage.get("output_tokens")
+    if all(type(value) is int and value >= 0 for value in (input_tokens, output_tokens)):
+        return input_tokens + output_tokens
+    return None
 
 
 class TestExecutor:
@@ -114,6 +157,10 @@ class TestExecutor:
                     "prompt": request.prompt,
                     "objective": request.objective,
                     "approved_instructions": instructions,
+                    "recorded_execution_metrics": {
+                        "latency_ms": target_ms,
+                        "total_tokens": _total_tokens(usage),
+                    },
                 }
                 if any(d["evaluator_type"] == "rubric" for d in definitions):
                     settings = get_settings()
@@ -128,12 +175,14 @@ class TestExecutor:
                     if (
                         not self.judge_context
                         and settings.judge_model
-                        and settings.openai_api_key.get_secret_value().strip()
+                        and settings.model_connection_is_approved("judge")
                     ):
+                        judge_base_url, judge_api_key = settings.model_connection("judge")
                         context["judge_provider"] = OpenAICompatibleProvider(
-                            api_key=settings.openai_api_key.get_secret_value().strip(),
-                            base_url=settings.openai_base_url,
+                            api_key=judge_api_key,
+                            base_url=judge_base_url,
                         )
+                        context["judge_endpoint"] = judge_base_url
                 score, outcomes = evaluate_selected(response, selected, context)
                 criteria = [
                     CriterionResult(
@@ -198,6 +247,7 @@ class TestExecutor:
             created_at=datetime.now(UTC).isoformat(),
             error=error,
             metadata={
+                **_critical_outcome(selected, criteria, score),
                 "base_system_prompt": request.base_system_prompt,
                 "custom_system_prompt": request.custom_system_prompt,
                 "resolved_system_prompt": instructions,
@@ -232,6 +282,7 @@ class TestExecutor:
                 "judge_profile_revision": context.get("judge_profile_revision"),
                 "judge_model": context.get("judge_model"),
                 "judge_provider": getattr(context.get("judge_provider"), "name", None),
+                "judge_endpoint": context.get("judge_endpoint"),
                 "resolved_judge_models": (
                     context.get("resolved_judge_models", {}) if selected else {}
                 ),

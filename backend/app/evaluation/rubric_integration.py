@@ -1,9 +1,12 @@
 """Server configured LLM rubric adapter."""
 
 import json
-from time import perf_counter
+from time import perf_counter, sleep
 
-from .rubric_judge import judge_custom_rubric, judge_rubric
+from app.llm_retry import log_retry, transport_failure
+
+from .providers import InvalidProviderOutput, OpenAICompatibleProvider
+from .rubric_judge import InvalidJudgment, judge_custom_rubric, judge_rubric
 
 BUILTIN_INSTRUCTIONS = (
     "Judge the approved rubric using supplied evidence. Return exactly a JSON object "
@@ -35,18 +38,55 @@ def evaluate_rubric(criterion_id, response, parameters, context, *, custom=False
     if provider is None or not isinstance(model, str) or not model.strip():
         raise RuntimeError("Rubric evaluator not configured")
 
+    retry_category = None
+    for attempt in (1, 2):
+        try:
+            result = _evaluate_rubric(
+                criterion_id, response, parameters, context, custom, provider, model
+            )
+        except Exception as exc:
+            failure = (
+                ("invalid_output", 0)
+                if isinstance(exc, (InvalidJudgment, InvalidProviderOutput))
+                else transport_failure(exc)
+            )
+            if attempt == 2:
+                log_retry("judge", attempt, retry_category, "failed")
+            if attempt == 2 or failure is None:
+                raise
+            retry_category, delay = failure
+            log_retry("judge", attempt, retry_category, "retrying")
+            if delay:
+                sleep(delay)
+        else:
+            if attempt == 2:
+                log_retry("judge", attempt, retry_category, "succeeded")
+            return result
+
+
+def _evaluate_rubric(criterion_id, response, parameters, context, custom, provider, model):
+    actual_model = None
+
     def invoke(payload):
+        nonlocal actual_model
         if not custom:
             payload["approved_instructions"] = context.get("approved_instructions", "")
         metrics = {"criterion_id": criterion_id, "requested_model": model}
         started = perf_counter()
         try:
-            output = provider.generate(
-                json.dumps(payload, ensure_ascii=False),
-                model,
-                0,
-                system_prompt=CUSTOM_INSTRUCTIONS if custom else BUILTIN_INSTRUCTIONS,
-            )
+            try:
+                output = provider.generate(
+                    json.dumps(payload, ensure_ascii=False),
+                    model,
+                    0,
+                    system_prompt=CUSTOM_INSTRUCTIONS if custom else BUILTIN_INSTRUCTIONS,
+                )
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise InvalidJudgment("Malformed judge response") from exc
+            except (KeyError, IndexError, TypeError, AttributeError, RecursionError) as exc:
+                if isinstance(provider, OpenAICompatibleProvider):
+                    raise InvalidJudgment("Malformed judge response") from exc
+                raise
             actual_model = (
                 output.model
                 if getattr(output, "model_reported", True)
@@ -57,13 +97,16 @@ def evaluate_rubric(criterion_id, response, parameters, context, *, custom=False
                 else None
             )
             metrics.update(actual_model=actual_model, usage=getattr(output, "usage", None))
-            if actual_model:
-                context.setdefault("resolved_judge_models", {})[criterion_id] = actual_model
+            if getattr(output, "refused", False) is True:
+                raise ValueError("Rubric evaluator refused the request")
             if (not custom and not actual_model) or (
                 not isinstance(output.text, str) or len(output.text) > 12000
             ):
-                raise ValueError("Invalid evaluator model or response size")
-            return json.loads(output.text, object_pairs_hook=_unique_object if custom else None)
+                raise InvalidJudgment("Invalid evaluator model or response size")
+            try:
+                return json.loads(output.text, object_pairs_hook=_unique_object if custom else None)
+            except (ValueError, RecursionError) as exc:
+                raise InvalidJudgment("Malformed judge response") from exc
         finally:
             metrics["latency_ms"] = max(0, round((perf_counter() - started) * 1000))
             context.setdefault("judge_calls", []).append(metrics)
@@ -80,8 +123,10 @@ def evaluate_rubric(criterion_id, response, parameters, context, *, custom=False
             response=response,
             invoke=invoke,
         )
+        if actual_model:
+            context.setdefault("resolved_judge_models", {})[criterion_id] = actual_model
         context.setdefault("rubric_evidence", {})[criterion_id] = {
-            "evaluator_model": context.get("resolved_judge_models", {}).get(criterion_id),
+            "evaluator_model": actual_model,
             "rationale": rationale,
             "evidence_excerpts": excerpts,
         }
@@ -95,8 +140,9 @@ def evaluate_rubric(criterion_id, response, parameters, context, *, custom=False
         evaluator_model=model,
         invoke=invoke,
     )
+    context.setdefault("resolved_judge_models", {})[criterion_id] = actual_model
     context.setdefault("rubric_evidence", {})[criterion_id] = {
-        "evaluator_model": context["resolved_judge_models"][criterion_id],
+        "evaluator_model": actual_model,
         "rationale": judgment.rationale,
         "evidence": list(judgment.evidence),
     }

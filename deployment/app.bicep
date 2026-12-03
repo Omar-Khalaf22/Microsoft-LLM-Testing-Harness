@@ -1,3 +1,4 @@
+// HISTORICAL PROVISIONING REFERENCE. Do not use for current cookie-app code updates; see docs/EXISTING_AZURE_CODE_UPDATE.md.
 targetScope = 'resourceGroup'
 param prefix string
 param location string = resourceGroup().location

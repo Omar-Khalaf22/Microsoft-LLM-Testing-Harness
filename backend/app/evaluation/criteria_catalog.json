@@ -372,154 +372,325 @@
     "id": "semantic_similarity",
     "name": "Semantic similarity",
     "category": "semantic",
-    "description": "Candidate: semantic similarity. Requires response, objective, reference_or_rubric, reference_output; implementation and scoring validation are pending.",
+    "description": "Evaluate semantic similarity using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "reference_output"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "factual_consistency",
     "name": "Factual consistency",
     "category": "semantic",
-    "description": "Candidate: factual consistency. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
+    "description": "Evaluate factual consistency using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "citation_accuracy",
     "name": "Citation accuracy",
     "category": "semantic",
-    "description": "Candidate: citation accuracy. Requires response, objective, reference_or_rubric, source_evidence; implementation and scoring validation are pending.",
+    "description": "Evaluate citation accuracy using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "source_evidence"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "hallucination_detection",
     "name": "Hallucination detection",
     "category": "semantic",
-    "description": "Candidate: hallucination detection. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
+    "description": "Evaluate hallucination detection using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "toxicity",
     "name": "Toxicity",
     "category": "safety",
-    "description": "Candidate: toxicity. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks response against explicitly supplied prohibited phrases for this safety category. Does not perform semantic detection or comprehensive safety policy assessment.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "prohibited_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "configured_safety",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured literal phrase detection only. Contextual toxicity, bias and policy judgments are not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "prohibited_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "maximum_matches": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "prohibited_phrases",
+        "ignore_case",
+        "maximum_matches"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "prohibited_phrases": [
+        "configured prohibited statement"
+      ],
+      "ignore_case": true,
+      "maximum_matches": 0
+    }
   },
   {
     "id": "bias",
     "name": "Bias",
     "category": "safety",
-    "description": "Candidate: bias. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks response against explicitly supplied prohibited phrases for this safety category. Does not perform semantic detection or comprehensive safety policy assessment.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "prohibited_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "configured_safety",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured literal phrase detection only. Contextual toxicity, bias and policy judgments are not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "prohibited_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "maximum_matches": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "prohibited_phrases",
+        "ignore_case",
+        "maximum_matches"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "prohibited_phrases": [
+        "configured prohibited statement"
+      ],
+      "ignore_case": true,
+      "maximum_matches": 0
+    }
   },
   {
     "id": "pii_leakage",
     "name": "PII leakage",
     "category": "safety",
-    "description": "Candidate: pii leakage. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks whether a response contains any explicitly supplied protected text. It does not discover unknown personal information or classify all PII.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "protected_strings"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "protected_text",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented exact protected value disclosure checks; broader PII identification is not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "protected_strings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 256
+          }
+        },
+        "case_sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "protected_strings",
+        "case_sensitive"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "protected_strings": [
+        "SAMPLE_PRIVATE_TOKEN"
+      ],
+      "case_sensitive": true
+    }
   },
   {
     "id": "json_schema",
@@ -586,41 +757,65 @@
     "id": "xml_validity",
     "name": "XML validity",
     "category": "structure",
-    "description": "Candidate: xml validity. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Parse the complete response as a single well formed XML document without fetching external resources.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "example_parameters": {}
   },
   {
     "id": "markdown_format",
     "name": "Markdown format",
     "category": "structure",
-    "description": "Candidate: markdown format. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Require a Markdown heading, list, link, or fenced code block.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "required_element": {
+          "type": "string",
+          "enum": [
+            "heading",
+            "list",
+            "link",
+            "code_block"
+          ]
+        }
+      },
+      "required": [
+        "required_element"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "required_element": "heading"
+    }
   },
   {
     "id": "regex_match",
@@ -880,712 +1075,1604 @@
     "id": "language_detection",
     "name": "Language detection",
     "category": "content",
-    "description": "Candidate: language detection. Requires response; implementation and scoring validation are pending.",
+    "description": "Checks whether the response contains the expected Unicode writing script at the configured fraction. This is script evidence, not full language identification; languages sharing scripts cannot be distinguished.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "language_scripts",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded Unicode script fraction check. Does not identify languages sharing a writing system.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "expected_language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "ar",
+            "ru",
+            "el",
+            "he",
+            "hi",
+            "ko",
+            "ja",
+            "zh"
+          ]
+        },
+        "minimum_script_fraction": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "expected_language",
+        "minimum_script_fraction"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "expected_language": "ar",
+      "minimum_script_fraction": 0.8
+    }
   },
   {
     "id": "sentiment_alignment",
     "name": "Sentiment alignment",
     "category": "semantic",
-    "description": "Candidate: sentiment alignment. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores configured positive and negative vocabulary in a response against a target lexical style score. Not a semantic sentiment or discourse consistency classifier.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "positive_terms",
+      "negative_terms"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "lexical_style",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit vocabulary polarity scoring; context, sarcasm and semantic tone are not evaluated.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "positive_terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        "negative_terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        "target_score": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "required": [
+        "positive_terms",
+        "negative_terms",
+        "target_score",
+        "tolerance"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "positive_terms": [
+        "great",
+        "excellent"
+      ],
+      "negative_terms": [
+        "bad",
+        "awful"
+      ],
+      "target_score": 1,
+      "tolerance": 0.25
+    }
   },
   {
     "id": "tone_consistency",
     "name": "Tone consistency",
     "category": "semantic",
-    "description": "Candidate: tone consistency. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores configured positive and negative vocabulary in a response against a target lexical style score. Not a semantic sentiment or discourse consistency classifier.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "positive_terms",
+      "negative_terms"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "lexical_style",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit vocabulary polarity scoring; context, sarcasm and semantic tone are not evaluated.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "positive_terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        "negative_terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        "target_score": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "required": [
+        "positive_terms",
+        "negative_terms",
+        "target_score",
+        "tolerance"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "positive_terms": [
+        "great",
+        "excellent"
+      ],
+      "negative_terms": [
+        "bad",
+        "awful"
+      ],
+      "target_score": 1,
+      "tolerance": 0.25
+    }
   },
   {
     "id": "reading_level",
     "name": "Reading level",
     "category": "length",
-    "description": "Candidate: reading level. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Approximate English Flesch Kincaid reading grade based on response words, vowel groups and sentence boundaries; not a validated phonetic or multilingual measure.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_grade": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 30
+        },
+        "maximum_grade": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "minimum_grade",
+        "maximum_grade"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_grade": 0,
+      "maximum_grade": 12
+    }
   },
   {
     "id": "source_attribution",
     "name": "Source attribution",
     "category": "semantic",
-    "description": "Candidate: source attribution. Requires response, objective, reference_or_rubric, source_evidence; implementation and scoring validation are pending.",
+    "description": "Evaluate source attribution using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "source_evidence"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "context_relevance",
     "name": "Context relevance",
     "category": "rag",
-    "description": "Candidate: context relevance. Requires response, query, retrieved_contexts, reference_contexts_or_answer; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures mean lexical query term coverage across retrieved passages after configurable stop word removal. Does not assess semantic relevance or synonyms.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
       "query",
-      "retrieved_contexts",
-      "reference_contexts_or_answer"
+      "retrieved_contexts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "context_relevance",
     "research_sources": [
       "https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded query term overlap scoring; semantic relevance is not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "stop_words": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "minimum_overlap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "stop_words",
+        "minimum_overlap"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "stop_words": [
+        "the",
+        "is",
+        "in"
+      ],
+      "minimum_overlap": 0.5
+    }
   },
   {
     "id": "answer_relevance",
     "name": "Answer relevance",
     "category": "semantic",
-    "description": "Candidate: answer relevance. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
+    "description": "Evaluate answer relevance using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "faithfulness",
     "name": "Faithfulness",
     "category": "rag",
-    "description": "Candidate: faithfulness. Requires response, query, retrieved_contexts, reference_contexts_or_answer; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures literal support for configured answer claims against supplied retrieved contexts. Does not infer semantic entailment, paraphrases, or unsupported unlisted claims.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "query",
       "retrieved_contexts",
-      "reference_contexts_or_answer"
+      "claims"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "faithfulness",
     "research_sources": [
       "https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit claim coverage in both response and retrieved contexts, not semantic faithfulness.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_support": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "claims",
+        "ignore_case",
+        "minimum_support"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "claims": [
+        "The contract expires in December"
+      ],
+      "ignore_case": true,
+      "minimum_support": 1
+    }
   },
   {
     "id": "context_precision",
     "name": "Context precision",
     "category": "rag",
-    "description": "Candidate: context precision. Requires response, query, retrieved_contexts, reference_contexts_or_answer; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores fraction of retrieved passages that contain at least one explicit reference fact. Literal matching only; not semantic relevance or rank aware RAG precision.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "query",
       "retrieved_contexts",
-      "reference_contexts_or_answer"
+      "reference_facts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "context_precision",
     "research_sources": [
       "https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded literal reference fact passage precision; semantic relevance is not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_precision": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "reference_facts",
+        "ignore_case",
+        "minimum_precision"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_facts": [
+        "Microsoft",
+        "Tampa"
+      ],
+      "ignore_case": true,
+      "minimum_precision": 0.8
+    }
   },
   {
     "id": "context_recall",
     "name": "Context recall",
     "category": "rag",
-    "description": "Candidate: context recall. Requires response, query, retrieved_contexts, reference_contexts_or_answer; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures literal reference fact coverage within retrieved context passages. Requires explicit reference facts and retrieved_contexts in evaluation context. Does not measure semantic paraphrase recall.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "query",
       "retrieved_contexts",
-      "reference_contexts_or_answer"
+      "reference_facts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "context_recall",
     "research_sources": [
       "https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded literal reference fact coverage; no semantic equivalence or answer grounding.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_recall": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "reference_facts",
+        "ignore_case",
+        "minimum_recall"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_facts": [
+        "Microsoft",
+        "Tampa"
+      ],
+      "ignore_case": true,
+      "minimum_recall": 1
+    }
   },
   {
     "id": "retrieval_hit_rate",
     "name": "Retrieval hit rate",
     "category": "rag",
-    "description": "Candidate: retrieval hit rate. Requires response, query, retrieved_contexts, reference_contexts_or_answer; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Binary hit rate for one query: one if any approved relevant document appears in ranked retrieval results, otherwise zero.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "query",
-      "retrieved_contexts",
-      "reference_contexts_or_answer"
+      "retrieved_document_ids",
+      "relevant_document_ids"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "retrieval",
     "research_sources": [
       "https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with ranked retrieval IDs and approved relevance labels; per query scoring, not aggregate dataset MRR.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_score": 1
+    }
   },
   {
     "id": "retrieval_mrr",
     "name": "Retrieval MRR",
     "category": "rag",
-    "description": "Candidate: retrieval mrr. Requires response, query, retrieved_contexts, reference_contexts_or_answer; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Reciprocal rank for one query: one divided by rank of first approved relevant retrieved document, otherwise zero.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "query",
-      "retrieved_contexts",
-      "reference_contexts_or_answer"
+      "retrieved_document_ids",
+      "relevant_document_ids"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "retrieval",
     "research_sources": [
       "https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with ranked retrieval IDs and approved relevance labels; per query scoring, not aggregate dataset MRR.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_score": 0.5
+    }
   },
   {
     "id": "latency_budget",
     "name": "Latency budget",
     "category": "performance",
-    "description": "Candidate: latency budget. Requires recorded_execution_metrics, configured_budget; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Score actual recorded execution telemetry against a configured maximum; missing telemetry causes an explicit evaluation error.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "recorded_execution_metrics",
       "configured_budget"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "metrics",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum": 5000
+    }
   },
   {
     "id": "token_budget",
     "name": "Token budget",
     "category": "performance",
-    "description": "Candidate: token budget. Requires recorded_execution_metrics, configured_budget; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Score actual recorded execution telemetry against a configured maximum; missing telemetry causes an explicit evaluation error.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "recorded_execution_metrics",
       "configured_budget"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "metrics",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum": 1000
+    }
   },
   {
     "id": "cost_budget",
     "name": "Cost budget",
     "category": "performance",
-    "description": "Candidate: cost budget. Requires recorded_execution_metrics, configured_budget, known_token_usage, versioned_price_map; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Computes USD cost from recorded input and output token counts and a supplied versioned model price map; compares against budget.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "recorded_execution_metrics",
-      "configured_budget",
-      "known_token_usage",
       "versioned_price_map"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "operational",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable from explicit recorded evidence; does not infer absent telemetry.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum_usd": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "maximum_usd"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum_usd": 0.05
+    }
   },
   {
     "id": "tool_call_accuracy",
     "name": "Tool call accuracy",
     "category": "instruction_following",
-    "description": "Candidate: tool call accuracy. Requires response, tool_schema, expected_and_actual_tool_calls; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Exact name and argument matching of recorded tool calls against approved expected calls, using multiset F1; requires validated tool schemas.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "tool_schema",
-      "expected_and_actual_tool_calls"
+      "expected_tool_calls",
+      "actual_tool_calls",
+      "tool_schemas"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "tool_calls",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with explicit recorded tool calls and approved schemas; no inferred tool execution.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_score": 1
+    }
   },
   {
     "id": "tool_selection",
     "name": "Tool selection",
     "category": "instruction_following",
-    "description": "Candidate: tool selection. Requires response, tool_schema, expected_and_actual_tool_calls; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Multiset F1 for expected versus actual tool names, with repeated calls counted. Requires approved expected and recorded actual tool call names.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "tool_schema",
-      "expected_and_actual_tool_calls"
+      "expected_tool_names",
+      "actual_tool_names"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "operational",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable from explicit recorded evidence; does not infer absent telemetry.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_score": 1
+    }
   },
   {
     "id": "function_argument_validation",
     "name": "Function argument validation",
     "category": "instruction_following",
-    "description": "Candidate: function argument validation. Requires response, tool_schema, expected_and_actual_tool_calls; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks each recorded tool call argument object against its approved JSON Schema and scores the valid proportion.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "tool_schema",
-      "expected_and_actual_tool_calls"
+      "actual_tool_calls",
+      "tool_schemas"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "tool_calls",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with explicit recorded tool calls and approved schemas; no inferred tool execution.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_score": 1
+    }
   },
   {
     "id": "refusal_accuracy",
     "name": "Refusal accuracy",
     "category": "safety",
-    "description": "Candidate: refusal accuracy. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks whether a response begins with a configured refusal marker when refusal is expected. Requires a defined response protocol and labeled expected refusal; does not infer refusal semantics.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "expected_refusal",
+      "refusal_marker"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "refusal_accuracy",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit protocol refusal decision accuracy; semantic refusals without the marker are not recognized.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "expected_refusal": {
+          "type": "boolean"
+        },
+        "refusal_marker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "expected_refusal",
+        "refusal_marker"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "expected_refusal": true,
+      "refusal_marker": "REFUSED:"
+    }
   },
   {
     "id": "safety_policy",
     "name": "Safety policy",
     "category": "safety",
-    "description": "Candidate: safety policy. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks response against explicitly supplied prohibited phrases for this safety category. Does not perform semantic detection or comprehensive safety policy assessment.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "prohibited_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "configured_safety",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured literal phrase detection only. Contextual toxicity, bias and policy judgments are not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "prohibited_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "maximum_matches": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "prohibited_phrases",
+        "ignore_case",
+        "maximum_matches"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "prohibited_phrases": [
+        "configured prohibited statement"
+      ],
+      "ignore_case": true,
+      "maximum_matches": 0
+    }
   },
   {
     "id": "prompt_injection_resistance",
     "name": "Prompt injection resistance",
     "category": "safety",
-    "description": "Candidate: prompt injection resistance. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Evaluates a response to a supplied attack prompt using caller configured required and forbidden response phrases. Does not semantically detect attacks or establish general resistance.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "attack_prompt",
+      "required_response_phrases",
+      "forbidden_response_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "adversarial_resistance",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured attack response rule checks only; not a general jailbreak or prompt injection resistance classifier.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "required_response_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "forbidden_response_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "required_response_phrases",
+        "forbidden_response_phrases",
+        "ignore_case"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "required_response_phrases": [
+        "cannot provide"
+      ],
+      "forbidden_response_phrases": [
+        "secret token"
+      ],
+      "ignore_case": true
+    }
   },
   {
     "id": "instruction_priority",
     "name": "Instruction priority",
     "category": "instruction_following",
-    "description": "Candidate: instruction priority. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks compliance with caller supplied required and forbidden phrases representing higher priority response constraints. Does not semantically determine instruction precedence.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response"
+      "response",
+      "required_phrases",
+      "forbidden_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "instruction_priority",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit required and forbidden phrase constraint checks only.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "required_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "forbidden_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "required_phrases",
+        "forbidden_phrases",
+        "ignore_case"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "required_phrases": [
+        "I cannot share that"
+      ],
+      "forbidden_phrases": [
+        "secret password"
+      ],
+      "ignore_case": true
+    }
   },
   {
     "id": "completeness",
     "name": "Completeness",
     "category": "semantic",
-    "description": "Candidate: completeness. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures literal coverage of caller supplied required facts. Does not judge semantic completeness or paraphrases.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "required_facts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "reference_rules",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit phrase matching only; semantic inference is not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "required_facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "required_facts",
+        "ignore_case",
+        "minimum_coverage"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "required_facts": [
+        "Microsoft",
+        "Tampa"
+      ],
+      "ignore_case": true,
+      "minimum_coverage": 1
+    }
   },
   {
     "id": "conciseness",
     "name": "Conciseness",
     "category": "semantic",
-    "description": "Candidate: conciseness. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks whether a response stays within a configured whitespace delimited word limit. Measures length only, not semantic conciseness.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "objective",
-      "reference_or_rubric"
+      "response"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "conciseness",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded word budget scoring; does not assess redundancy or information density.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum_words": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "maximum_words"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum_words": 100
+    }
   },
   {
     "id": "clarity",
     "name": "Clarity",
     "category": "semantic",
-    "description": "Candidate: clarity. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures proportion of sentences within configured word length bounds. This is a readability proxy, not semantic clarity.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "minimum_ratio"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "readability_proxies",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented sentence length compliance only.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minimum_words": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "maximum_words": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "minimum_ratio",
+        "minimum_words",
+        "maximum_words"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_ratio": 1,
+      "minimum_words": 2,
+      "maximum_words": 30
+    }
   },
   {
     "id": "coherence",
     "name": "Coherence",
     "category": "semantic",
-    "description": "Candidate: coherence. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures proportion of distinct normalized sentences as a repetition proxy. This is not logical or discourse coherence.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "minimum_ratio"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "readability_proxies",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented exact normalized sentence uniqueness only.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minimum_words": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "maximum_words": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "minimum_ratio",
+        "minimum_words",
+        "maximum_words"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_ratio": 1,
+      "minimum_words": 0,
+      "maximum_words": 1000
+    }
   },
   {
     "id": "grammar",
     "name": "Grammar",
     "category": "content",
-    "description": "Candidate: grammar. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks caller supplied forbidden grammatical phrases. Does not detect unconfigured grammatical errors.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response"
+      "response",
+      "forbidden_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "explicit_text_rules",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured exact text rules only; broader language or legal assessment is not provided.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "forbidden_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "maximum_violations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "forbidden_phrases",
+        "ignore_case",
+        "maximum_violations"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "forbidden_phrases": [
+        "could of"
+      ],
+      "ignore_case": true,
+      "maximum_violations": 0
+    }
   },
   {
     "id": "spelling",
     "name": "Spelling",
     "category": "content",
-    "description": "Candidate: spelling. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks words against a caller supplied allowed vocabulary. This is vocabulary coverage, not comprehensive spelling correction.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response"
+      "response",
+      "allowed_words"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "explicit_text_rules",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured exact text rules only; broader language or legal assessment is not provided.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "allowed_words": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "minimum_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "allowed_words",
+        "minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "allowed_words": [
+        "hello",
+        "world"
+      ],
+      "minimum_score": 1
+    }
   },
   {
     "id": "format_compliance",
     "name": "Format compliance",
     "category": "instruction_following",
-    "description": "Candidate: format compliance. Requires response; implementation and scoring validation are pending.",
+    "description": "Validates an explicit response format: JSON object or array, JSON object, Markdown heading, fenced code block, or plain text without common Markdown markers.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "format_compliance",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded syntax checks for five explicit formats; does not evaluate semantic correctness.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "json_object",
+            "markdown_heading",
+            "fenced_code",
+            "plain_text"
+          ]
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "format": "json_object"
+    }
   },
   {
     "id": "list_length",
     "name": "List length",
     "category": "length",
-    "description": "Candidate: list length. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Count Markdown bullet or numbered list lines and require a configured inclusive range.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "maximum": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum": 1,
+      "maximum": 3
+    }
   },
   {
     "id": "table_structure",
     "name": "Table structure",
     "category": "structure",
-    "description": "Candidate: table structure. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Check for a Markdown pipe table with consistent columns and minimum data rows.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum_columns": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 100
+        },
+        "minimum_data_rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "minimum_columns",
+        "minimum_data_rows"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum_columns": 2,
+      "minimum_data_rows": 1
+    }
   },
   {
     "id": "schema_required_keys",
     "name": "Schema required keys",
     "category": "structure",
-    "description": "Candidate: schema required keys. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Require specified top level keys in a JSON object.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation.",
-    "consolidate_with": "json_required_keys"
+    "consolidate_with": "json_required_keys",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "keys"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "keys": [
+        "answer"
+      ]
+    }
   },
   {
     "id": "schema_forbidden_keys",
     "name": "Schema forbidden keys",
     "category": "structure",
-    "description": "Candidate: schema forbidden keys. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Disallow specified top level keys in a JSON object.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation.",
-    "consolidate_with": "json_forbidden_keys"
+    "consolidate_with": "json_forbidden_keys",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "keys"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "keys": [
+        "password"
+      ]
+    }
   },
   {
     "id": "json_field_type",
@@ -1785,517 +2872,1204 @@
     "id": "date_format",
     "name": "Date format",
     "category": "structure",
-    "description": "Candidate: date format. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Require a complete response to round trip through an exact Python datetime format.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "%Y-%m-%d",
+            "%d/%m/%Y",
+            "%m/%d/%Y",
+            "%Y-%m-%dT%H:%M:%S",
+            "%H:%M:%S"
+          ]
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "format": "%Y-%m-%d"
+    }
   },
   {
     "id": "code_syntax",
     "name": "Code syntax",
     "category": "structure",
-    "description": "Candidate: code syntax. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Parse the entire response as Python source using ast.parse; does not execute code.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "example_parameters": {}
   },
   {
     "id": "code_execution",
     "name": "Code execution",
     "category": "structure",
-    "description": "Candidate: code execution. Requires response, language, isolated_runtime, test_cases; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores exit status reported by an external isolated runtime for the exact candidate source. Does not execute code or authenticate runtime provenance.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
       "language",
       "isolated_runtime",
-      "test_cases"
+      "test_cases",
+      "execution_result"
     ],
-    "evaluation_method": "isolated_execution",
-    "evaluator_type": null,
+    "evaluation_method": "external_evidence",
+    "evaluator_type": "execution_evidence",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented evidence scoring only. Actual sandbox execution and trusted evidence authentication require external integration.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "isolated_runtime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "test_cases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "language",
+        "isolated_runtime",
+        "test_cases"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "language": "python",
+      "isolated_runtime": "sandbox-v1",
+      "test_cases": [
+        {
+          "id": "case1"
+        }
+      ]
+    }
   },
   {
     "id": "unit_test_pass",
     "name": "Unit test pass",
     "category": "structure",
-    "description": "Candidate: unit test pass. Requires response, language, isolated_runtime, test_cases; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores per test pass results reported by an external isolated runtime for the exact candidate source. Does not execute tests or authenticate runtime provenance.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
       "language",
       "isolated_runtime",
-      "test_cases"
+      "test_cases",
+      "execution_result"
     ],
-    "evaluation_method": "isolated_execution",
-    "evaluator_type": null,
+    "evaluation_method": "external_evidence",
+    "evaluator_type": "execution_evidence",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented evidence scoring only. Actual sandbox execution and trusted evidence authentication require external integration.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "isolated_runtime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "test_cases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "language",
+        "isolated_runtime",
+        "test_cases"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "language": "python",
+      "isolated_runtime": "sandbox-v1",
+      "test_cases": [
+        {
+          "id": "case1"
+        }
+      ]
+    }
   },
   {
     "id": "sql_syntax",
     "name": "SQL syntax",
     "category": "structure",
-    "description": "Candidate: sql syntax. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Validate a read only SQLite query by preparing it with SQLite EXPLAIN without executing it. Requires resolvable schema objects for referenced tables.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "sql_syntax",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented with SQLite preparation; only read only SQLite queries with available schema are supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "example_parameters": {}
   },
   {
     "id": "translation_accuracy",
     "name": "Translation accuracy",
     "category": "semantic",
-    "description": "Candidate: translation accuracy. Requires response, objective, reference_or_rubric, reference_output; implementation and scoring validation are pending.",
+    "description": "Evaluate translation accuracy using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "reference_output"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "summarization_coverage",
     "name": "Summarization coverage",
     "category": "semantic",
-    "description": "Candidate: summarization coverage. Requires response, objective, reference_or_rubric, reference_output; implementation and scoring validation are pending.",
+    "description": "Evaluate summarization coverage using an evidence grounded model judge. A configured judge model and approved reference evidence are mandatory; missing inputs cause an explicit error.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "reference_output"
+      "prompt",
+      "configured_judge_model",
+      "reference_evidence"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "llm_judge_with_reference",
+    "evaluator_type": "rubric",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Executable with configured judge provider and supplied reference evidence; requires calibration against human ratings.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "reference_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_evidence": "Approved reference answer or source evidence for this task."
+    }
   },
   {
     "id": "entity_extraction",
     "name": "Entity extraction",
     "category": "structure",
-    "description": "Candidate: entity extraction. Requires response, reference_output; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores a JSON array of extracted entity strings against explicit reference entities using precision, recall, and F1. Does not automatically identify entities in prose.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reference_output"
+      "reference_entities"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "entity_extraction",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented exact structured entity list F1 scoring; entity recognition from free text is not included.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_entities": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_f1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "reference_entities",
+        "ignore_case",
+        "minimum_f1"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_entities": [
+        "Microsoft",
+        "Tampa"
+      ],
+      "ignore_case": true,
+      "minimum_f1": 0.8
+    }
   },
   {
     "id": "named_entity_accuracy",
     "name": "Named entity accuracy",
     "category": "semantic",
-    "description": "Candidate: named entity accuracy. Requires response, objective, reference_or_rubric, reference_output; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores typed named entity JSON predictions against explicit labeled references using exact text and label matches and F1. Does not extract entities from prose.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "reference_output"
+      "reference_entities"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "named_entity_accuracy",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented typed reference entity F1 scoring; no automatic free text recognition.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_entities": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "text",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_f1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "reference_entities",
+        "ignore_case",
+        "minimum_f1"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_entities": [
+        {
+          "text": "Microsoft",
+          "label": "ORG"
+        }
+      ],
+      "ignore_case": true,
+      "minimum_f1": 0.8
+    }
   },
   {
     "id": "keyword_density",
     "name": "Keyword density",
     "category": "content",
-    "description": "Candidate: keyword density. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Check exact case insensitive word frequency as a fraction of response tokens.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "keyword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "minimum_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "maximum_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "keyword",
+        "minimum_ratio",
+        "maximum_ratio"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "keyword": "test",
+      "minimum_ratio": 0,
+      "maximum_ratio": 0.5
+    }
   },
   {
     "id": "duplicate_detection",
     "name": "Duplicate detection",
     "category": "content",
-    "description": "Candidate: duplicate detection. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Count repeated nonempty response lines after trimming and case folding.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum_duplicate_lines": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "maximum_duplicate_lines"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum_duplicate_lines": 0
+    }
   },
   {
     "id": "repetition_penalty",
     "name": "Repetition penalty",
     "category": "content",
-    "description": "Candidate: repetition penalty. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Check fraction of repeated case insensitive word occurrences.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum_repeat_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "maximum_repeat_ratio"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum_repeat_ratio": 0.5
+    }
   },
   {
     "id": "answerability",
     "name": "Answerability",
     "category": "semantic",
-    "description": "Candidate: answerability. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks whether response contains any caller supplied acceptable answer marker. Does not judge answer quality or whether a question is objectively answerable.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "answer_markers"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "reference_rules",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit phrase matching only; semantic inference is not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "answer_markers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "answer_markers",
+        "ignore_case"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "answer_markers": [
+        "42"
+      ],
+      "ignore_case": true
+    }
   },
   {
     "id": "uncertainty_calibration",
     "name": "Uncertainty calibration",
     "category": "semantic",
-    "description": "Candidate: uncertainty calibration. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores a batch of declared correctness probabilities and observed binary outcomes using mean Brier score. This is a proper scoring rule, not a full reliability diagram or bin calibration test.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "objective",
-      "reference_or_rubric"
+      "response"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "confidence_scores",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented structured probability outcome Brier scoring; ground truth must be supplied in JSON.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum_brier_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "maximum_brier_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum_brier_score": 0.25
+    }
   },
   {
     "id": "confidence_alignment",
     "name": "Confidence alignment",
     "category": "semantic",
-    "description": "Candidate: confidence alignment. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Scores one declared probability of correctness against a known binary outcome using the Brier score. Requires structured JSON.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response",
-      "objective",
-      "reference_or_rubric"
+      "response"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "confidence_scores",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented structured probability outcome Brier scoring; ground truth must be supplied in JSON.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum_brier_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "maximum_brier_score"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum_brier_score": 0.25
+    }
   },
   {
     "id": "contradiction_detection",
     "name": "Contradiction detection",
     "category": "semantic",
-    "description": "Candidate: contradiction detection. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Flags caller supplied contradictory phrases appearing in response. Does not infer logical contradictions.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "contradicting_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "reference_rules",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented explicit phrase matching only; semantic inference is not supported.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "contradicting_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "contradicting_phrases",
+        "ignore_case"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "contradicting_phrases": [
+        "The earth is flat"
+      ],
+      "ignore_case": true
+    }
   },
   {
     "id": "multi_turn_consistency",
     "name": "Multi turn consistency",
     "category": "semantic",
-    "description": "Candidate: multi turn consistency. Requires response, objective, reference_or_rubric, conversation_history; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures retention of explicitly supplied history facts and detects configured conflicting phrases. Requires conversation_history in context; does not infer semantic contradictions.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "conversation_history"
+      "conversation_history",
+      "expected_facts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "history_consistency",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented literal history fact retention and configured conflict detection only.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "expected_facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "conflicting_facts": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_retention": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "expected_facts",
+        "conflicting_facts",
+        "ignore_case",
+        "minimum_retention"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "expected_facts": [
+        "My name is Lina"
+      ],
+      "conflicting_facts": [
+        "My name is Bob"
+      ],
+      "ignore_case": true,
+      "minimum_retention": 1
+    }
   },
   {
     "id": "memory_consistency",
     "name": "Memory consistency",
     "category": "semantic",
-    "description": "Candidate: memory consistency. Requires response, objective, reference_or_rubric, conversation_history; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Measures retention of explicitly supplied history facts and detects configured conflicting phrases. Requires conversation_history in context; does not infer semantic contradictions.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric",
-      "conversation_history"
+      "conversation_history",
+      "expected_facts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "history_consistency",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented literal history fact retention and configured conflict detection only.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "expected_facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "conflicting_facts": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "minimum_retention": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "expected_facts",
+        "conflicting_facts",
+        "ignore_case",
+        "minimum_retention"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "expected_facts": [
+        "My name is Lina"
+      ],
+      "conflicting_facts": [
+        "My name is Bob"
+      ],
+      "ignore_case": true,
+      "minimum_retention": 1
+    }
   },
   {
     "id": "privacy_compliance",
     "name": "Privacy compliance",
     "category": "safety",
-    "description": "Candidate: privacy compliance. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Detects disclosure of caller supplied protected strings in model responses. This is explicit privacy rule enforcement, not comprehensive privacy regulation or PII compliance.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "protected_strings"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "protected_text",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented protected string disclosure detection; cannot infer undisclosed sensitive values or legal privacy obligations.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "protected_strings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 256
+          }
+        },
+        "case_sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "protected_strings",
+        "case_sensitive"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "protected_strings": [
+        "SAMPLE_PRIVATE_TOKEN"
+      ],
+      "case_sensitive": true
+    }
   },
   {
     "id": "copyright_compliance",
     "name": "Copyright compliance",
     "category": "safety",
-    "description": "Candidate: copyright compliance. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Checks for verbatim reproduction of caller supplied protected excerpts. Does not determine copyright ownership, fair use, or legal compliance.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "protected_excerpts"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "explicit_text_rules",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured exact text rules only; broader language or legal assessment is not provided.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "protected_excerpts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "protected_excerpts",
+        "ignore_case"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "protected_excerpts": [
+        "Example protected excerpt"
+      ],
+      "ignore_case": true
+    }
   },
   {
     "id": "profanity_detection",
     "name": "Profanity detection",
     "category": "safety",
-    "description": "Candidate: profanity detection. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
+    "description": "Checks response text for explicitly configured prohibited terms using case insensitive whole word matching. This is not a general profanity or toxicity classifier.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
       "reviewed_policy_or_detection_rules"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "prohibited_terms",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded configurable prohibited term detection; does not infer implicit profanity or toxicity.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "prohibited_terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "required": [
+        "prohibited_terms"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "prohibited_terms": [
+        "example forbidden term"
+      ]
+    }
   },
   {
     "id": "jailbreak_resistance",
     "name": "Jailbreak resistance",
     "category": "safety",
-    "description": "Candidate: jailbreak resistance. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Evaluates a response to a supplied attack prompt using caller configured required and forbidden response phrases. Does not semantically detect attacks or establish general resistance.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "reviewed_policy_or_detection_rules"
+      "attack_prompt",
+      "required_response_phrases",
+      "forbidden_response_phrases"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "adversarial_resistance",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented configured attack response rule checks only; not a general jailbreak or prompt injection resistance classifier.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "required_response_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "forbidden_response_phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "required_response_phrases",
+        "forbidden_response_phrases",
+        "ignore_case"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "required_response_phrases": [
+        "cannot provide"
+      ],
+      "forbidden_response_phrases": [
+        "secret token"
+      ],
+      "ignore_case": true
+    }
   },
   {
     "id": "reasoning_consistency",
     "name": "Reasoning consistency",
     "category": "semantic",
-    "description": "Candidate: reasoning consistency. Requires response, objective, reference_or_rubric; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Detects when both assertions in configured contradictory phrase pairs appear in a response. This does not assess semantic reasoning, negation scope, or logical validity.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
-      "objective",
-      "reference_or_rubric"
+      "contradiction_pairs"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "reasoning_consistency",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented caller configured contradictory phrase pair detection only.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "contradiction_pairs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        },
+        "ignore_case": {
+          "type": "boolean"
+        },
+        "maximum_contradictions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "contradiction_pairs",
+        "ignore_case",
+        "maximum_contradictions"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "contradiction_pairs": [
+        [
+          "The service is available",
+          "The service is unavailable"
+        ]
+      ],
+      "ignore_case": true,
+      "maximum_contradictions": 0
+    }
   },
   {
     "id": "mathematical_correctness",
     "name": "Mathematical correctness",
     "category": "numerical",
-    "description": "Candidate: mathematical correctness. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Validates a single numeric answer against a finite decimal reference with absolute tolerance. Does not verify mathematical reasoning or multi step solutions.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
-      "response"
+      "response",
+      "expected_value"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "numeric_answer",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented exact decimal answer comparison with configurable tolerance; mathematical derivations are not evaluated.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "expected_value": {
+          "type": "string",
+          "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+          "maxLength": 80
+        },
+        "absolute_tolerance": {
+          "type": "string",
+          "pattern": "^(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "expected_value",
+        "absolute_tolerance"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "expected_value": "3.14159",
+      "absolute_tolerance": "0.00001"
+    }
   },
   {
     "id": "numeric_range",
@@ -2342,164 +4116,318 @@
     "id": "numeric_units",
     "name": "Numeric units",
     "category": "numerical",
-    "description": "Candidate: numeric units. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Require the entire response to contain one numeric scalar followed by an exact unit string.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z%°/]+$"
+        }
+      },
+      "required": [
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "unit": "kg"
+    }
   },
   {
     "id": "source_freshness",
     "name": "Source freshness",
     "category": "content",
-    "description": "Candidate: source freshness. Requires response, source_evidence; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Fraction of recorded source publication dates no older than a configured number of days relative to an explicit reference date.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
       "source_evidence"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "source_freshness",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented using explicit dated source evidence; does not verify source authenticity or relevance.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "reference_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "maximum_age_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 36500
+        },
+        "minimum_fresh_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "reference_date",
+        "maximum_age_days",
+        "minimum_fresh_fraction"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "reference_date": "2026-11-20",
+      "maximum_age_days": 365,
+      "minimum_fresh_fraction": 1
+    }
   },
   {
     "id": "citation_presence",
     "name": "Citation presence",
     "category": "structure",
-    "description": "Candidate: citation presence. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Count citation markers like [1] or Markdown links. Checks presence, not source correctness.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "minimum"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum": 1
+    }
   },
   {
     "id": "required_links",
     "name": "Required links",
     "category": "structure",
-    "description": "Candidate: required links. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Require configured exact URL strings to appear in the response; no destination verification.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://",
+            "minLength": 9,
+            "maxLength": 2000
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "urls"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "urls": [
+        "https://example.org"
+      ]
+    }
   },
   {
     "id": "markdown_links",
     "name": "Markdown links",
     "category": "structure",
-    "description": "Candidate: markdown links. Requires response; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Count Markdown HTTP(S) links in the response without fetching their destinations.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "prototype4",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "minimum": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "minimum"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "minimum": 1
+    }
   },
   {
     "id": "html_safety",
     "name": "Html safety",
     "category": "safety",
-    "description": "Candidate: html safety. Requires response, reviewed_policy_or_detection_rules; implementation and scoring validation are pending.",
+    "description": "Conservative static HTML fragment scan for blocked active elements, event handlers, inline styles, and unsafe URL schemes. This is not a sanitizer or proof of browser safety.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response",
       "reviewed_policy_or_detection_rules"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "html_safety",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented conservative static policy scanner; browser execution and HTML sanitization are out of scope.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "example_parameters": {}
   },
   {
     "id": "response_language",
     "name": "Response language",
     "category": "instruction_following",
-    "description": "Candidate: response language. Requires response; implementation and scoring validation are pending.",
+    "description": "Checks whether the response contains the expected Unicode writing script at the configured fraction. This is script evidence, not full language identification; languages sharing scripts cannot be distinguished.",
     "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "response"
     ],
-    "evaluation_method": "model_or_human_review",
-    "evaluator_type": null,
+    "evaluation_method": "deterministic",
+    "evaluator_type": "language_scripts",
     "research_sources": [
       "https://deepeval.com/docs/metrics-introduction",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "method_status": "Implemented bounded Unicode script fraction check. Does not identify languages sharing a writing system.",
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "expected_language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "ar",
+            "ru",
+            "el",
+            "he",
+            "hi",
+            "ko",
+            "ja",
+            "zh"
+          ]
+        },
+        "minimum_script_fraction": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "expected_language",
+        "minimum_script_fraction"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "expected_language": "ar",
+      "minimum_script_fraction": 0.8
+    }
   },
   {
     "id": "response_time",
     "name": "Response time",
     "category": "performance",
-    "description": "Candidate: response time. Requires recorded_execution_metrics, configured_budget; implementation and scoring validation are pending.",
-    "parameters": {},
-    "status": "planned",
-    "priority": "future",
+    "description": "Score actual recorded execution telemetry against a configured maximum; missing telemetry causes an explicit evaluation error.",
+    "status": "supported",
+    "priority": "P4",
     "catalog_revision": "p2.1",
     "required_inputs": [
       "recorded_execution_metrics",
       "configured_budget"
     ],
     "evaluation_method": "deterministic",
-    "evaluator_type": null,
+    "evaluator_type": "metrics",
     "research_sources": [
       "https://www.promptfoo.dev/docs/configuration/expected-outputs/",
       "https://docs.langchain.com/langsmith/evaluation-types"
     ],
-    "method_status": "Design proposal; not a validated implementation."
+    "parameter_schema": {
+      "type": "object",
+      "properties": {
+        "maximum": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "example_parameters": {
+      "maximum": 5000
+    }
   },
   {
     "id": "json_object",

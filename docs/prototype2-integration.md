@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Prototype 2 integration for local review
 
 This implementation starts from Lina's `prototype-2-lina` commit

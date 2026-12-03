@@ -1,3 +1,5 @@
+# Historical standalone prototype demo retained for regression tests.
+# Use scripts/Start-Local.ps1 for the full application.
 """Entry point for the LLM Testing Harness browser demo."""
 
 from __future__ import annotations

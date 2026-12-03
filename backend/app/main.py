@@ -4,7 +4,8 @@ from time import perf_counter
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +22,7 @@ from app.routes.runs import router as runs_router
 from app.routes.saved import router as saved_router
 from app.services.execution_coordinator import execution_lifespan
 from app.storage.access import AccessContext, get_access
+from app.storage.browser_sessions import bootstrap
 
 settings = get_settings()
 
@@ -51,6 +53,8 @@ async def operational_boundary(request, call_next):
     )
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers.append("Vary", "Cookie, Authorization, Origin")
     return response
 
 
@@ -72,6 +76,26 @@ app.include_router(evidence_router)
 app.include_router(saved_router)
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Pydantic's default error includes raw input; never echo credentials/payloads.
+    return JSONResponse(
+        {"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, status_code=422
+    )
+
+
+@app.get("/auth/config")
+def auth_config():
+    return {"mode": settings.auth_mode}
+
+
+@app.post("/auth/browser-session")
+def browser_session(request: Request, response: Response):
+    if settings.auth_mode != "browser_session":
+        raise HTTPException(409, "Browser-session mode is not active.")
+    return bootstrap(request, response, settings)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -82,17 +106,18 @@ def ready():
     try:
         with SessionLocal() as session:
             revision = session.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0006_omar_storage":
-            raise ValueError()
-        if settings.app_env != "development" and (
-            settings.auth_mode != "oidc"
-            or not all(
-                (
-                    settings.oidc_issuer,
-                    settings.oidc_audience,
-                    settings.oidc_jwks_url,
-                    settings.authorized_subjects,
+            if settings.auth_mode == "browser_session":
+                session.execute(
+                    text("SELECT credential_hash, expires_at FROM browser_sessions LIMIT 0")
                 )
+        if revision != "0007_browser_sessions":
+            raise ValueError()
+        if settings.auth_mode == "oidc" and not all(
+            (
+                settings.oidc_issuer,
+                settings.oidc_audience,
+                settings.oidc_jwks_url,
+                settings.authorized_subjects,
             )
         ):
             raise ValueError()
@@ -103,7 +128,11 @@ def ready():
 
 @app.get("/auth/me")
 def me(access: Annotated[AccessContext, Depends(get_access)]):
-    return {"subject": access.principal.subject, "project_id": access.project_id}
+    return {
+        "subject": access.principal.subject,
+        "project_id": access.project_id,
+        "mode": settings.auth_mode,
+    }
 
 
 static = Path(__file__).parent.parent / "static"

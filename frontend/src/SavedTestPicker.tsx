@@ -7,10 +7,11 @@ type Test = Awaited<ReturnType<typeof listTests>>[number];
 type Version = Awaited<ReturnType<typeof listVersions>>[number];
 
 export default function SavedTestPicker({
-  approvedOnly = false, disabled = false, onSelect,
+  approvedOnly = false, disabled = false, onSelect, reloadKey,
 }: {
   approvedOnly?: boolean;
   disabled?: boolean;
+  reloadKey?: string | number | boolean;
   onSelect: (version: TestReference & { name: string }) => Promise<void> | void;
 }) {
   const [tests, setTests] = useState<Test[]>([]);
@@ -31,7 +32,7 @@ export default function SavedTestPicker({
       .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, reloadKey]);
   useEffect(() => {
     if (!testId) return;
     const controller = new AbortController();
@@ -39,11 +40,12 @@ export default function SavedTestPicker({
       .then((items) => {
         const choices = items.filter((v) => approvedOnly ? v.state === "approved" : v.state !== "historical");
         setVersions(choices);
-        setVersion(choices.length ? String(choices.at(-1)!.test_version) : "");
+        setVersion(previous => choices.some(choice => String(choice.test_version) === previous)
+          ? previous : choices.length ? String(choices.at(-1)!.test_version) : "");
       })
       .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
-  }, [testId, approvedOnly, retry]);
+  }, [testId, approvedOnly, retry, reloadKey]);
 
   const choice = versions.find((v) => String(v.test_version) === version);
   async function selectVersion() {
@@ -59,7 +61,7 @@ export default function SavedTestPicker({
     }
   }
   return (
-    <fieldset className="saved-controls" disabled={disabled || opening}>
+    <fieldset className="saved-controls version-picker" disabled={disabled || opening}>
       <div className="field-row">
         <div className="field">
           <label htmlFor={testField}>{approvedOnly ? "Suite Test" : "Saved Test"}</label>

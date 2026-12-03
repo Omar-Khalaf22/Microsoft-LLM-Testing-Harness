@@ -63,11 +63,10 @@ def dispatch_next(settings, sessions=SessionLocal):
     )
     with sessions.begin() as session:
         candidate = session.execute(
-            select(Execution.actor_id, first.c.id, first.c.status)
+            select(Execution.actor_id, Execution.project_id, first.c.id, first.c.status)
             .select_from(Execution)
             .join(first, true())
             .where(
-                Execution.project_id == settings.project_id,
                 Execution.status.in_(("pending", "running")),
                 Execution.snapshot["dispatch"].as_boolean().is_(True),
                 or_(first.c.status == "pending", first.c.lease_until <= func.clock_timestamp()),
@@ -78,8 +77,8 @@ def dispatch_next(settings, sessions=SessionLocal):
         ).first()
         if candidate is None:
             return False
-        actor, run_id, status = candidate
-        access = AccessContext(Principal(actor, settings.project_id))
+        actor, project, run_id, status = candidate
+        access = AccessContext(Principal(actor, project))
         if status == "running":
             recover_expired_attempt(session, access, run_id)
             return True

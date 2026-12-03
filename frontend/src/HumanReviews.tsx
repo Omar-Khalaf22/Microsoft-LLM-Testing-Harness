@@ -10,6 +10,8 @@ export default function HumanReviews({ runId }: { runId: string }) {
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
   const [reviewer, setReviewer] = useState("");
+  const [browserReviewer, setBrowserReviewer] = useState(false);
+  const [identityState, setIdentityState] = useState<"loading" | "ready" | "error">("loading");
   const [rating, setRating] = useState("");
   const [rationale, setRationale] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -20,9 +22,16 @@ export default function HumanReviews({ runId }: { runId: string }) {
   useEffect(() => {
     const controller = new AbortController();
     setStatus("loading");
+    setIdentityState("loading");
     getIdentity(controller.signal).then(identity => {
-      if (!controller.signal.aborted) setReviewer(identity.subject);
-    }).catch(() => { if (!controller.signal.aborted) setReviewer(""); });
+      if (!controller.signal.aborted) {
+        setReviewer(identity.subject);
+        setBrowserReviewer(identity.mode === "browser_session");
+        setIdentityState(identity.subject.trim() ? "ready" : "error");
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) { setReviewer(""); setIdentityState("error"); }
+    });
     listReviews(runId, controller.signal)
       .then((result) => {
         setReviews(result);
@@ -62,7 +71,7 @@ export default function HumanReviews({ runId }: { runId: string }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setTouched({ reviewer: true, rating: true, rationale: true });
-    if (!valid || submitting) return;
+    if (!valid || submitting || identityState !== "ready") return;
     setSubmitting(true);
     setSubmitError("");
     setSaved("");
@@ -92,6 +101,12 @@ export default function HumanReviews({ runId }: { runId: string }) {
           Separate from the automated score. A review never changes the automated total.
         </InfoTip>
       </div>
+
+      {identityState === "loading" && <p role="status">Loading review identity…</p>}
+      {identityState === "error" && <p role="alert" className="error-text">
+        Review identity is unavailable. <button type="button" className="text-button"
+          onClick={() => setReload(value => value + 1)}>Reload Review Identity</button>
+      </p>}
 
       {status === "loading" && <p role="status">Loading reviews…</p>}
       {status === "error" && (
@@ -131,12 +146,13 @@ export default function HumanReviews({ runId }: { runId: string }) {
         <div className="title-row">
           <h3>Add a Review</h3>
           <InfoTip label="About adding a review">
-            A new review from your authenticated identity creates a revision. Earlier revisions are kept.
+            {browserReviewer ? "Reviews are attributed to this anonymous browser, without a verified name."
+              : "A new review from your authenticated identity creates a revision."} Earlier revisions are kept.
           </InfoTip>
         </div>
         <div className="field-row">
           <label className="field">
-            <span>Authenticated Reviewer</span>
+            <span>{browserReviewer ? "Anonymous Browser Reviewer" : "Authenticated Reviewer"}</span>
             <input
               value={reviewer}
               maxLength={128}
@@ -195,7 +211,7 @@ export default function HumanReviews({ runId }: { runId: string }) {
           </p>
         )}
         {saved && <p role="status">{saved}</p>}
-        <button className="primary-button" type="submit" disabled={submitting}>
+        <button className="primary-button" type="submit" disabled={submitting || identityState !== "ready"}>
           {submitting ? "Saving Review…" : "Save Review"}
         </button>
       </form>

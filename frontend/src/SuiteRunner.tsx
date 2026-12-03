@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { getSuite, getVersion, listSuites, saveSuite, testReference } from "./api";
 import type { Execution, SavedSuite, SuiteSummary, TestReference } from "./api";
-import { ProfilePicker, useReservation } from "./SavedExecution";
+import { useReservation } from "./SavedExecution";
 import SavedTestPicker from "./SavedTestPicker";
+import TargetSettings, { executionParameters, unrunChoice } from "./TargetSettings";
 
 interface Item {
   key: string;
@@ -15,10 +16,11 @@ const asItem = (version: TestReference & { name: string }): Item => ({
 });
 
 export default function SuiteRunner({
-  onReserved, onBack,
+  onReserved, onBack, active,
 }: {
   onReserved: (execution: Execution) => void;
   onBack: () => void;
+  active: boolean;
 }) {
   const [suites, setSuites] = useState<SuiteSummary[]>([]);
   const [selected, setSelected] = useState("");
@@ -29,17 +31,19 @@ export default function SuiteRunner({
   // The editing controls stay hidden until the user starts a new suite or opens a saved one.
   const [editing, setEditing] = useState(false);
   const [working, setWorking] = useState(false);
-  const [profile, setProfile] = useState("");
+  const [choice, setChoice] = useState(unrunChoice);
+  const parameters = executionParameters(choice);
   const [error, setError] = useState("");
   const { reserving, error: reservationError, start } = useReservation(onReserved);
   const busy = working || reserving;
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
     listSuites(controller.signal)
       .then(setSuites)
       .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
-  }, []);
+  }, [active]);
   function changeItems(next: Item[]) {
     setItems(next);
     setDirty(true);
@@ -162,7 +166,7 @@ export default function SuiteRunner({
           <span>Suite Name</span>
           <input maxLength={100} value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} />
         </label>
-        <SavedTestPicker approvedOnly disabled={items.length >= 100}
+        <SavedTestPicker approvedOnly reloadKey={active} disabled={items.length >= 100}
           onSelect={(version) => changeItems([...items, asItem(version)])} />
         {items.length > 0 && <ol className={`suite-items${dragKey ? " dragging" : ""}`} aria-label="Ordered suite items">
           {items.map((item, i) => <li key={item.key}
@@ -205,12 +209,13 @@ export default function SuiteRunner({
       </fieldset>
       {error && <p role="alert" className="error-text">{error}</p>}
       {saved && !dirty && <section className="saved-execution" aria-label="Run saved suite">
-        <ProfilePicker label="Suite Target Profile" value={profile} onChange={setProfile} disabled={busy} />
+        <TargetSettings label="Suite Target Profile" choice={choice} onChange={setChoice} disabled={busy} />
         {reservationError && <p role="alert" className="error-text">{reservationError}</p>}
-        <button type="button" className="primary-button" disabled={!profile || busy}
+        <button type="button" className="primary-button" disabled={parameters === null || busy}
           onClick={() => void start({
             suite: { suite_id: saved.suite_id, suite_revision: saved.suite_revision },
-            profile_ids: [profile],
+            profile_ids: [choice.profileId],
+            profile_parameters: { [choice.profileId]: parameters! },
           })}>Run Suite</button>
       </section>}
     </section>

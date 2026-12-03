@@ -1,5 +1,6 @@
 """A fixed assistant proposes configurations. It never evaluates the model-under-test response."""
 
+import asyncio
 import json
 from copy import deepcopy
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from app.assistant.provider import AssistantError, RecommendationProvider
 from app.evaluation.evaluators.structured import parse_json_response
 from app.evaluation.providers import DemoProvider
 from app.evaluation.registry import CATALOG_REVISION, list_supported_criteria
+from app.llm_retry import log_retry, transport_failure
 
 from .schemas import SuggestionOutput, SuggestionRequest
 
@@ -128,25 +130,30 @@ async def suggest(
             },
             ensure_ascii=False,
         )
-        raw = await provider.complete(
-            [
-                {"role": "system", "content": ASSISTANT_INSTRUCTIONS},
-                {"role": "user", "content": task},
-            ],
-            schema,
-            model,
-        )
-        try:
-            if not isinstance(raw, str) or len(raw) > 100_000:
-                raise ValueError("Assistant output is unavailable or oversized.")
-            output = SuggestionOutput.model_validate(parse_json_response(raw))
-        except (ValueError, TypeError, RecursionError):
-            raise AssistantError(
-                502,
-                "invalid_recommendation",
-                "The assistant could not produce a valid configuration. "
-                "Retry or select criteria manually.",
-            ) from None
+        messages = [
+            {"role": "system", "content": ASSISTANT_INSTRUCTIONS},
+            {"role": "user", "content": task},
+        ]
+        supported_ids = {item["id"] for item in definitions}
+        retry_category = None
+        for attempt in (1, 2):
+            try:
+                raw = await provider.complete(messages, schema, model)
+                output = _validate_recommendation(raw, supported_ids)
+            except Exception as exc:
+                failure = exc.retry if isinstance(exc, AssistantError) else transport_failure(exc)
+                if attempt == 2:
+                    log_retry("assistant", attempt, retry_category, "failed")
+                if attempt == 2 or failure is None:
+                    raise
+                retry_category, delay = failure
+                log_retry("assistant", attempt, retry_category, "retrying")
+                if delay:
+                    await asyncio.sleep(delay)
+            else:
+                if attempt == 2:
+                    log_retry("assistant", attempt, retry_category, "succeeded")
+                break
     return {
         **output.model_dump(),
         "recommendation_id": str(uuid4()),
@@ -159,3 +166,28 @@ async def suggest(
         "catalog_revision": CATALOG_REVISION,
         "created_at": datetime.now(UTC).isoformat(),
     }
+
+
+def _validate_recommendation(raw, supported_ids):
+    unsupported = False
+    try:
+        if not isinstance(raw, str) or len(raw) > 100_000:
+            raise ValueError("Assistant output is unavailable or oversized.")
+        parsed = parse_json_response(raw)
+        rows = parsed.get("suggestions") if isinstance(parsed, dict) else None
+        if isinstance(rows, list):
+            unsupported = any(
+                isinstance(row, dict)
+                and isinstance(row.get("criterion_id"), str)
+                and row["criterion_id"] not in supported_ids
+                for row in rows
+            )
+        return SuggestionOutput.model_validate(parsed)
+    except (ValueError, TypeError, RecursionError):
+        raise AssistantError(
+            502,
+            "invalid_recommendation",
+            "The assistant could not produce a valid configuration. "
+            "Retry or select criteria manually.",
+            retry=None if unsupported else ("invalid_output", 0),
+        ) from None

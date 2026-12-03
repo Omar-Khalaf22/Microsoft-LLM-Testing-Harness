@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
-  checkHealth, getExecution, getRun, getVersion, listHistory,
+  checkHealth, getExecution, getRun, getVersion, initializeAccess, listHistory,
   type Attempt, type Execution, type RunResponse, type RunSummary, type SavedTestVersion,
 } from "./api";
 import HumanReviews from "./HumanReviews";
@@ -38,11 +38,14 @@ function App() {
   const openSequence = useRef(0);
   const autoOpen = useRef<{ id: string; sequence: number } | null>(null);
   const [health, setHealth] = useState<HealthState>("checking");
+  const [browserAccess, setBrowserAccess] = useState(false);
+  const [accessLost, setAccessLost] = useState(false);
+  const [accessError, setAccessError] = useState("");
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 761px)").matches);
   const [selectedRun, setSelectedRun] = useState<RunResponse | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<SavedTestVersion | null>(null);
   const [execution, setExecution] = useState<Execution | null>(null);
@@ -50,6 +53,18 @@ function App() {
   const [view, setView] = useState<View>("configure");
   const [compareSeed, setCompareSeed] = useState<string | undefined>();
   const [treeKey, setTreeKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const lost = () => setAccessLost(true);
+    window.addEventListener("harness-session-lost", lost);
+    void initializeAccess().then(state => {
+      if (active) setBrowserAccess(state.mode === "browser_session");
+    }).catch(error => {
+      if (active) setAccessError(error instanceof Error ? error.message : "Browser access is unavailable.");
+    });
+    return () => { active = false; window.removeEventListener("harness-session-lost", lost); };
+  }, []);
 
   const refreshHistory = useCallback(async (signal?: AbortSignal) => {
     setHistoryLoading(true);
@@ -92,15 +107,6 @@ function App() {
     window.scrollTo(0, 0);
   }, [view]);
 
-  function handleRunCreated(run: RunResponse) {
-    setRuns((previous) =>
-      [run, ...previous.filter((item) => item.id !== run.id)],
-    );
-    setSelectedRun(run);
-    setSelectedVersion(null);
-    setEditorKey((previous) => previous + 1);
-    setView("results");
-  }
 
   const openRun = useCallback(async (id: string, resumeProgress = false) => {
     const sequence = ++openSequence.current;
@@ -109,6 +115,7 @@ function App() {
       const saved = await getRun(id);
       if (sequence !== openSequence.current) return;
       setView("results");
+      if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
       setSelectedRun(saved);
       setSelectedVersion(null);
       setEditorKey((previous) => previous + 1);
@@ -160,6 +167,7 @@ function App() {
 
   function navigate(next: View) {
     openSequence.current += 1;
+    if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
     setView(next);
   }
 
@@ -190,6 +198,7 @@ function App() {
 
   function handleOpenVersion(version: SavedTestVersion) {
     openSequence.current += 1;
+    if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
     setSelectedVersion(version);
     setSelectedRun(null);
     setEditorKey((previous) => previous + 1);
@@ -253,22 +262,29 @@ function App() {
             </p>
           </div>
           <div className="header-actions">
-            <button type="button" className="secondary-button" aria-pressed={view === "suite"}
-              onClick={() => navigate("suite")}>Ordered Suites</button>
-            <button
-              type="button"
-              className="secondary-button"
-              aria-pressed={view === "compare"}
-              onClick={() => openComparison()}
-            >
-              Compare Runs
-            </button>
             <div className="status" data-status={health}>
               <span className="status-dot" aria-hidden="true" />
               Backend {health === "ok" ? "ready" : health}
             </div>
           </div>
         </header>
+        <nav className="workspace-tabs" aria-label="Workspace destinations">
+          {([ ["configure", "Configure"], ["results", "Results"], ["compare", "Compare"], ["suite", "Suites"] ] as const).map(([destination, label], index) => (
+            <button type="button" key={destination} aria-current={view === destination ? "page" : undefined}
+              onClick={() => navigate(destination)}><span aria-hidden="true">{index + 1}.</span> {label}</button>
+          ))}
+        </nav>
+        {browserAccess && <details className="workspace-note"><summary>Private browser workspace</summary><p className="muted">
+          Your work is linked to this browser. Clearing site data or letting access expire can remove
+          access. Export results to keep a portable copy.
+        </p></details>}
+        {accessError && <p role="alert" className="error-text">{accessError}</p>}
+        {accessLost && <p role="alert" className="error-text">
+          Browser access was lost. Pending actions were not retried. Reload to open a fresh workspace.
+          {" "}<button type="button" className="secondary-button"
+            onClick={() => window.location.reload()}>Open a fresh workspace</button>
+        </p>}
+
         {execution && <ExecutionProgress key={execution.execution_id} initial={execution}
           onFinished={onExecutionFinished} onOpen={onOpenAttempt} />}
         <div className="workspace-views">
@@ -278,10 +294,10 @@ function App() {
               initialRun={selectedRun}
               initialVersion={selectedVersion}
               onNewTest={handleNewTest}
-              onRunCreated={handleRunCreated}
               onOpenVersion={handleOpenVersion}
               onReserved={onReserved}
-              onImported={() => void refreshHistory()}
+              onImported={() => { setTreeKey(key => key + 1); void refreshHistory(); }}
+              libraryRevision={treeKey}
             />
           </div>
           <div hidden={view !== "results"}>
@@ -326,15 +342,15 @@ function App() {
               <HumanReviews key={selectedRun.id} runId={selectedRun.id} />
             )}
           </div>
-          {view === "compare" && (
+          <div hidden={view !== "compare"}>
             <RunComparison
               key={compareSeed ?? "none"}
               runs={runs}
               seedId={compareSeed}
               onBack={() => navigate(selectedRun ? "results" : "configure")}
             />
-          )}
-          {view === "suite" && <SuiteRunner onReserved={onReserved} onBack={() => navigate("configure")} />}
+          </div>
+          <div hidden={view !== "suite"}><SuiteRunner active={view === "suite"} onReserved={onReserved} onBack={() => navigate("configure")} /></div>
         </div>
       </main>
     </div>

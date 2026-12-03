@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Lina Prototype 3: rubric scoring and human reviews
 
 This integrated branch supports `factual_accuracy` and `evidence_grounding` through

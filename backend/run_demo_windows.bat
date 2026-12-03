@@ -1,3 +1,4 @@
+REM Historical standalone prototype. Use scripts\Start-Local.ps1 from the application root.
 @echo off
 title LLM Testing Harness
 cd /d "%~dp0"

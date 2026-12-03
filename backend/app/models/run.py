@@ -75,6 +75,9 @@ class TestRun(Base):
         server_default=text("'pending'"),
     )
     project_id: Mapped[str] = mapped_column(Text, server_default="prototype")
+    evidence_import_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("evidence_imports.id"), index=True
+    )
     execution_id: Mapped[str | None] = mapped_column(Text, ForeignKey("executions.id"), index=True)
     rerun_of_run_id: Mapped[str | None] = mapped_column(
         Text, ForeignKey("test_runs.id"), index=True

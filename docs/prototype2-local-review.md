@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Windows / VS Code review steps
 
 Use this package instead of the earlier ZIPs. It includes the complete modified

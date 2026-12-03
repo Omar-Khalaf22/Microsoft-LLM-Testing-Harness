@@ -589,3 +589,135 @@ def test_scoped_history_and_legacy_and_custom_evidence_roundtrip(workflow, acces
         engine.dispose()
         with SessionLocal.begin() as session:
             session.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+
+
+def test_fixed_assistant_and_judge_with_two_target_profiles(workflow, monkeypatch):
+    client, settings = workflow
+    settings.llm_provider = "openai"
+    settings.assistant_enabled = True
+    settings.openai_base_url = "https://targets.invalid/v1"
+    settings.openai_api_key = SecretStr("target-test-key")
+    settings.assistant_base_url = "https://assistant.invalid/v1"
+    settings.assistant_api_key = SecretStr("assistant-test-key")
+    settings.judge_base_url = "https://judge.invalid/v1"
+    settings.judge_api_key = SecretStr("judge-test-key")
+    settings.assistant_model = settings.judge_model = "gpt-4.1-mini"
+    settings.judge_profile_id = "fixed-mini"
+    settings.approved_model_endpoints = [
+        settings.openai_base_url,
+        settings.assistant_base_url,
+        settings.judge_base_url,
+    ]
+    settings.target_profiles = [
+        TargetProfile(profile_id=name, model=name) for name in ("target-a", "target-b")
+    ]
+    calls = []
+
+    async def recommend(provider, messages, schema, model):
+        calls.append(("assistant", provider.base_url, provider._api_key, model))
+        return json.dumps(
+            {
+                "suggestions": [
+                    {
+                        "criterion_id": "exact_match",
+                        "parameters": {"expected": "READY"},
+                        "maximum_points": 100,
+                        "reason": "The prompt requests this exact response.",
+                    }
+                ]
+            }
+        )
+
+    monkeypatch.setattr(assistant.OpenAIRecommendationProvider, "complete", recommend)
+
+    def transport(request, timeout):
+        payload = json.loads(request.data)
+        model = payload["model"]
+        if request.full_url.startswith(settings.judge_base_url):
+            role = "judge"
+            output = json.dumps(
+                {
+                    "score": 1,
+                    "rationale": "The answer is READY.",
+                    "evidence": [{"source": "answer", "excerpt": "READY"}],
+                }
+            )
+        elif payload["messages"][0]["content"] == PREVIEW_INSTRUCTIONS:
+            role = "preview"
+            output = json.dumps(
+                {
+                    "purpose": "Check a connection",
+                    "deliverable": "READY",
+                    "constraints": "Exact text",
+                    "success_conditions": "Return READY",
+                }
+            )
+        else:
+            role, output = "target", "READY"
+        calls.append((role, request.full_url, request.get_header("Authorization"), model))
+        return io.BytesIO(
+            json.dumps(
+                {
+                    "model": model + "-reported",
+                    "choices": [{"message": {"content": output}}],
+                    "usage": {"prompt_tokens": 5, "completion_tokens": 3},
+                }
+            ).encode()
+        )
+
+    monkeypatch.setattr(providers, "urlopen", transport)
+    criterion_id = "custom_" + "a" * 32
+    definition = {
+        "name": "Fixed model routing",
+        "objective": "Return exactly READY.",
+        "prompt": "Reply with exactly READY.",
+        "criteria": [
+            {
+                "criterion_id": criterion_id,
+                "method": "custom_rubric_v1",
+                "weight": 100,
+                "parameters": {
+                    "title": "Requested answer",
+                    "instructions": "Award full credit for READY, otherwise zero.",
+                },
+            }
+        ],
+    }
+    approved = approve(client, definition)
+    for target in ("target-a", "target-b"):
+        suggestion = success(
+            client.post(
+                "/assistant/suggest-criteria",
+                json={"objective": definition["objective"], "test_prompt": definition["prompt"]},
+            ),
+            200,
+        )
+        assert suggestion["assistant_model"] == "gpt-4.1-mini"
+        preview = success(
+            client.post("/previews", json={"test": ref(approved), "profile_id": target}), 201
+        )
+        assert preview["actual_model"] == target + "-reported"
+        execution = success(reserve(client, test=approved, profiles=[target]), 202)
+        assert coordinator.dispatch_next(settings)
+        run_id = execution["attempts"][0]["run_id"]
+        result = success(client.get(f"/runs/{run_id}"), 200)
+        assert result["status"] == "completed" and result["score"] == 100
+        assert result["model"] == target + "-reported"
+        assert result["metadata"]["judge_model"] == "gpt-4.1-mini"
+        assert result["metadata"]["judge_endpoint"] == settings.judge_base_url
+        assert result["criteria"][0]["evaluator_model"] == "gpt-4.1-mini-reported"
+        assert "test-key" not in json.dumps(result)
+    assert len(calls) == 8
+    for role, endpoint, credential, model in calls:
+        if role == "assistant":
+            assert (endpoint, credential, model) == (
+                settings.assistant_base_url,
+                "assistant-test-key",
+                "gpt-4.1-mini",
+            )
+        elif role == "judge":
+            assert endpoint == settings.judge_base_url + "/chat/completions"
+            assert credential == "Bearer judge-test-key" and model == "gpt-4.1-mini"
+        else:
+            assert endpoint == settings.openai_base_url + "/chat/completions"
+            assert credential == "Bearer target-test-key" and model in ("target-a", "target-b")

@@ -10,12 +10,13 @@ from app.config import get_settings
 from app.database import SessionLocal
 from app.evaluation.providers import DemoProvider
 from app.repositories.recommendations import RecommendationRepository
+from app.storage.access import AccessContext, get_access
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_access)])
 
 
-def get_recommendation_repository():
-    return RecommendationRepository(SessionLocal)
+def get_recommendation_repository(access: Annotated[AccessContext, Depends(get_access)]):
+    return RecommendationRepository(SessionLocal, access)
 
 
 def get_assistant_provider():
@@ -38,18 +39,19 @@ def get_assistant_provider():
                 "message": "Configure a supported provider to generate suggestions.",
             },
         )
-    key = settings.openai_api_key.get_secret_value().strip()
-    if not key or key == "your-openai-api-key-here":
+    base_url, key = settings.model_connection("assistant")
+    if not settings.model_connection_is_approved("assistant"):
         raise HTTPException(
             503,
             detail={
                 "code": "assistant_unavailable",
-                "message": "Configure the assistant API key before generating suggestions.",
+                "message": (
+                    "Configure an approved assistant endpoint and API key "
+                    "before generating suggestions."
+                ),
             },
         )
-    return OpenAIRecommendationProvider(
-        key, settings.openai_base_url, settings.assistant_timeout_seconds
-    )
+    return OpenAIRecommendationProvider(key, base_url, settings.assistant_timeout_seconds)
 
 
 @router.post("/assistant/suggest-criteria")

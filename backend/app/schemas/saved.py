@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Field, JsonValue, StringConstraints, model_validator
+from pydantic import Field, JsonValue, StringConstraints, model_serializer, model_validator
 
 from app.storage.records import Record, SavedDefinition, TestReference
 
@@ -34,11 +34,33 @@ class ProfileView(Record):
     provider: str
     requested_model: str
     parameters: dict[str, JsonValue]
+    parameter_schema: dict[str, JsonValue]
+
+
+class ExecutionParameters(Record):
+    temperature: float = Field(default=0.2, strict=True, ge=0, le=2, allow_inf_nan=False)
+
+    def effective(self):
+        # {} means intentionally use the model default; omission of the entire
+        # override preserves compatibility with pre-integration API clients.
+        return {"temperature": self.temperature} if "temperature" in self.model_fields_set else {}
+
+    @model_serializer
+    def serialize(self):
+        return self.effective()
+
+
+class ExecutionSettingsView(Record):
+    run_id: str | None = None
+    profile: ProfileView | None = None
+    parameters: dict[str, JsonValue] = Field(default_factory=lambda: {"temperature": 0.2})
+    compatibility_error: str | None = None
 
 
 class PreviewInput(Record):
     test: TestReference
     profile_id: ProfileId
+    parameters: ExecutionParameters | None = None
 
 
 class PreviewView(PreviewInput):
@@ -83,6 +105,9 @@ class ExecutionInput(Record):
     test: TestReference | None = None
     suite: SuiteReference | None = None
     profile_ids: list[ProfileId] = Field(min_length=1, max_length=10)
+    profile_parameters: dict[ProfileId, ExecutionParameters] = Field(
+        default_factory=dict, max_length=10
+    )
     idempotency_key: Identifier
     previews: dict[AttemptPosition, PreviewChoice] = Field(default_factory=dict, max_length=1000)
 
@@ -92,6 +117,8 @@ class ExecutionInput(Record):
             raise ValueError("Choose one saved test version or suite revision.")
         if len(set(self.profile_ids)) != len(self.profile_ids):
             raise ValueError("Choose each target profile at most once.")
+        if set(self.profile_parameters) - set(self.profile_ids):
+            raise ValueError("Execution parameters must belong to a selected profile.")
         return self
 
 

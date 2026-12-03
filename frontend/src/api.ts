@@ -1,5 +1,5 @@
 export const apiBaseUrl =
-  import.meta.env.VITE_API_BASE_URL ?? "";
+  import.meta.env.DEV ? (import.meta.env.VITE_API_BASE_URL ?? "") : "";
 export interface ScoringWeights {
   keyword: number;
   relevance: number;
@@ -29,6 +29,8 @@ export interface CriterionConfiguration {
   parameters: Record<string, unknown>;
   weight: number;
   method?: string;
+  critical?: boolean;
+  critical_minimum_percent?: number;
 }
 export const customRubricMethod = "custom_rubric_v1";
 export interface CustomRules {
@@ -110,7 +112,9 @@ export interface RunResponse {
   error?: { code: string; message: string } | null;
   metadata: {
     requested_model?: string;
-    temperature?: number;
+    temperature?: number | null;
+    overall_status?: "passed" | "failed" | "incomplete";
+    failed_critical_criteria?: string[];
     expected_keywords?: string[];
     minimum_length?: number;
     minimum_sentences?: number;
@@ -141,6 +145,7 @@ export interface RunResponse {
     criterion_definitions?: { id: string; name: string; evaluator_type: string; method?: string }[];
     judge_profile_id?: string | null;
     judge_profile_revision?: number | null;
+    judge_endpoint?: string | null;
   };
 }
 async function detail(
@@ -221,6 +226,7 @@ export interface ModelProfile {
   provider: string;
   requested_model: string;
   parameters: { temperature?: number };
+  parameter_schema: { type?: string; properties?: { temperature?: { type?: string; minimum?: number; maximum?: number } }; additionalProperties?: boolean };
 }
 export interface Preview {
   preview_id: string;
@@ -252,6 +258,7 @@ interface PreviewChoice {
 }
 export type ExecutionSelection = ({ test: TestReference } | { suite: SuiteReference }) & {
   profile_ids: string[];
+  profile_parameters?: Record<string, { temperature?: number }>;
   previews?: Record<string, PreviewChoice>;
 };
 
@@ -288,8 +295,16 @@ export function saveDraft(definition: DraftDefinition, previous?: TestReference)
 export const approveVersion = (test: TestReference) =>
   post<SavedTestVersion>(`${versionPath(test)}/approve`);
 export const listProfiles = (signal?: AbortSignal) => get<ModelProfile[]>("/model-profiles", signal);
-export const requestPreview = (test: TestReference, profile_id: string, signal?: AbortSignal) =>
-  post<Preview>("/previews", { test: testReference(test), profile_id }, signal);
+export interface ExecutionSettings {
+  run_id: string | null;
+  profile: ModelProfile | null;
+  parameters: { temperature?: number };
+  compatibility_error: string | null;
+}
+export const getExecutionSettings = (test: TestReference, signal?: AbortSignal) =>
+  get<ExecutionSettings>(`${versionPath(test)}/execution-settings`, signal);
+export const requestPreview = (test: TestReference, profile_id: string, parameters: { temperature?: number }, signal?: AbortSignal) =>
+  post<Preview>("/previews", { test: testReference(test), profile_id, parameters }, signal);
 export const reserveExecution = (selection: ExecutionSelection, idempotency_key: string) =>
   post<Execution>("/executions", { ...selection, idempotency_key });
 export const getExecution = (id: string, signal?: AbortSignal) =>
@@ -395,10 +410,47 @@ export async function runEvaluation(
 // Do not put credentials or bearer tokens into exports or localStorage.
 let accessToken: string | null = null;
 export function setAccessToken(token: string | null) { accessToken = token; }
-function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+export interface AccessState { mode: "browser_session" | "oidc" | "development" }
+let accessInitialization: Promise<AccessState> | null = null;
+let csrfToken: string | null = null;
+let sessionLost = false;
+export function initializeAccess(): Promise<AccessState> {
+  // Shared across StrictMode effects and parallel initial API requests. An aborted
+  // component request cannot cancel establishment for the rest of the page.
+  accessInitialization ??= (async () => {
+    const config = await fetch(`${apiBaseUrl}/auth/config`, {
+      credentials: "include", cache: "no-store",
+    });
+    if (!config.ok) throw new Error((await detail(config)).message);
+    const state = await config.json() as AccessState;
+    if (state.mode === "browser_session") {
+      const response = await fetch(`${apiBaseUrl}/auth/browser-session`, {
+        method: "POST", credentials: "include", cache: "no-store",
+      });
+      if (!response.ok) throw new Error((await detail(response)).message);
+      const session = await response.json() as { csrf_token: string };
+      csrfToken = session.csrf_token;
+    }
+    return state;
+  })();
+  return accessInitialization;
+}
+async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  const state = await initializeAccess();
+  if (state.mode === "browser_session" && sessionLost)
+    throw new Error("Browser access was lost. Reload to open a fresh workspace. This action was not retried.");
   const headers = new Headers(init.headers);
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  return fetch(input, { ...init, headers });
+  if (state.mode === "browser_session") {
+    if (!["GET", "HEAD", "OPTIONS"].includes((init.method ?? "GET").toUpperCase()) && csrfToken)
+      headers.set("X-CSRF-Token", csrfToken);
+  } else if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const response = await fetch(input, { ...init, headers, credentials: "include", cache: "no-store" });
+  if (state.mode === "browser_session" && response.status === 401) {
+    sessionLost = true;
+    csrfToken = null;
+    window.dispatchEvent(new Event("harness-session-lost"));
+  }
+  return response;
 }
 export type RunSummary = Pick<RunResponse,
   "id" | "status" | "created_at" | "model" | "provider" | "score" | "latency_ms"> & {
@@ -410,7 +462,7 @@ export function listHistory(cursor?: string | null, signal?: AbortSignal) {
   return get<HistoryPage>(`/history/runs?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, signal);
 }
 export function getIdentity(signal?: AbortSignal) {
-  return get<{ subject: string; project_id: string }>("/auth/me", signal);
+  return get<{ subject: string; project_id: string; mode: AccessState["mode"] }>("/auth/me", signal);
 }
 export async function exportEvidence(runId: string) {
   const response = await apiFetch(`${apiBaseUrl}/evidence/export`, {
@@ -418,11 +470,14 @@ export async function exportEvidence(runId: string) {
     body: JSON.stringify({ run_ids: [runId] }),
   });
   if (!response.ok) throw new Error((await detail(response)).message);
-  return response.json();
+  // Preserve numeric JSON lexemes used by archived canonical hashes (100.0 and
+  // 100 have the same JavaScript Number value but different archived bytes).
+  return response.text();
 }
 export async function importEvidence(bundle: unknown) {
   const response = await apiFetch(`${apiBaseUrl}/evidence/import`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bundle),
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: typeof bundle === "string" ? bundle : JSON.stringify(bundle),
   });
   if (!response.ok) throw new Error((await detail(response)).message);
   return response.json() as Promise<{ imported_run_ids: string[] }>;

@@ -195,8 +195,8 @@ def retrieve_execution(session: Session, access: AccessContext, execution_id: st
                 "status": r.status,
                 "suite_position": r.suite_position,
                 "model_position": r.model_position,
-                "test_id": r.configuration["snapshot"]["test_id"],
-                "test_version": r.configuration["snapshot"]["test_version"],
+                "test_id": r.test_version.test_id,
+                "test_version": r.test_version.version,
             }
             for r in attempts
         ],
@@ -578,7 +578,7 @@ def create_rerun_plan(
                     "Resolve the historical profile's current availability before rerunning."
                 )
         test = test or TestReference(
-            test_id=snapshot["test_id"], test_version=snapshot["test_version"]
+            test_id=original.test_version.test_id, test_version=original.test_version.version
         )
     return reserve_attempts(
         session,

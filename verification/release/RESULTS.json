@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-03",
+  "backend": {
+    "passed": 2264,
+    "failed": 0,
+    "warnings": 23,
+    "database": "disposable PostgreSQL 16",
+    "schema_head": "0007_browser_sessions"
+  },
+  "frontend": {
+    "tests_passed": 25,
+    "catalog_examples_validated": 112,
+    "typescript_and_production_build": "passed",
+    "stale_production_api_base": "excluded"
+  },
+  "browser": {
+    "final_ui_workflow": "passed",
+    "cookie_csrf_origin_workspace_workflow": "passed",
+    "desktop": [
+      1366,
+      768
+    ],
+    "mobile": [
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        844
+      ]
+    ],
+    "web_security_disabled": false,
+    "providers": "deterministic local mocks"
+  },
+  "windows": {
+    "clean_extraction_with_spaces": "passed",
+    "python_312_dependency_install": "passed",
+    "npm_ci": "passed",
+    "startup_readiness": "passed",
+    "powershell_51_verification_stages": "passed",
+    "powershell_7_checks": "passed"
+  },
+  "builds": {
+    "docker_linux": "passed",
+    "appservice_code_zip_local_powershell_51": "passed"
+  },
+  "npm_audit_known_advisories": 0,
+  "not_performed": [
+    "Azure deployment/settings changes",
+    "paid/live provider calls",
+    "remote GitHub Actions",
+    "live recovery/load/billing verification"
+  ],
+  "commands_note": "Full clean-copy backend suite passed; after correcting the frontend shared-catalog loader, the clean-copy frontend/browser stages passed with the explicit -SkipBackendTests switch. Earlier full integration backend and browser passes were also executed."
+}

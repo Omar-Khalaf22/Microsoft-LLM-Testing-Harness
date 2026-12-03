@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Project Requirements
 
 This document captures the current project requirements from the Microsoft capstone description. Implementation details and interpretations should be updated as the team confirms expectations with the Microsoft mentor.

@@ -21,6 +21,7 @@ dist/
 .env.*
 !.env.example
 !.env.prototype3.example
+!.env.browser-session.example
 .pypirc
 .streamlit/secrets.toml
 
@@ -32,3 +33,9 @@ Thumbs.db
 
 # Isolated laptop-demo validation cluster (never commit database files).
 .demo-postgres/
+
+# Generated local builds and verification output.
+artifacts/
+backend/static/
+verification/latest/
+!.env.production.example

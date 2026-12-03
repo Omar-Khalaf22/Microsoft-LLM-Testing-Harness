@@ -1,0 +1,24 @@
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 152 packages, and audited 153 packages in 5s
+
+23 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> llm-testing-harness-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 224 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.42 kB │ gzip:   0.28 kB
+dist/assets/index-BTf1Hm7i.css   41.96 kB │ gzip:   9.11 kB
+dist/assets/index-qXp-aKjV.js   463.77 kB │ gzip: 143.32 kB
+✓ built in 2.67s
+Code package built: C:\Users\omarm\Documents\Codex\2026-12-03\imp\work\verification\azure-app-code.zip
+SHA256: 4ACAADDDBCF7AB661D7E0DEBEF5EC064B9B1EC0CA0CB17E7F51749A3B59A6893
+Only application source, migrations, built frontend, and startup files were included. No .env files were included.

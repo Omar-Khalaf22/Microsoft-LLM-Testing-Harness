@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Apply and run Omar's Prototype 3 package
 
 The ZIP contains `files/` (complete Omar source files), `omar-prototype3.patch`,

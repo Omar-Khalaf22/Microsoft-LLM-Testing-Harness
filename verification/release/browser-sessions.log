@@ -1,0 +1,5 @@
+
+> llm-testing-harness-frontend@0.1.0 test:e2e:sessions
+> node e2e/browser-sessions.mjs
+
+Browser sessions passed: independent contexts, single-flight UI, private saved suite/run, anonymous reviews, reload/multi-tab stability, CSRF/origins, uploaded evidence transfer, cookie loss without write replay, fresh isolated workspace.

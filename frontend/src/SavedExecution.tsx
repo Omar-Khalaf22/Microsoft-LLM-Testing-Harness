@@ -1,11 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  getExecution, listProfiles, requestPreview, reserveExecution, rerunVersion, testReference,
+  getExecution, getExecutionSettings, requestPreview, reserveExecution, rerunVersion, testReference,
 } from "./api";
 import type {
-  Attempt, Execution, ExecutionSelection, ModelProfile, Preview, SavedTestVersion,
+  Attempt, Execution, ExecutionSelection, Preview, SavedTestVersion,
 } from "./api";
 import { capitalize } from "./titleCase";
+import TargetSettings, { executionParameters, restoredChoice, unrunChoice } from "./TargetSettings";
 
 export function useReservation(onReserved: (execution: Execution) => void) {
   const request = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -35,45 +36,6 @@ export function useReservation(onReserved: (execution: Execution) => void) {
   return { reserving, error, reserve, start };
 }
 
-export function ProfilePicker({
-  value, onChange, disabled, label = "Approved Target Profile",
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  label?: string;
-}) {
-  const [profiles, setProfiles] = useState<ModelProfile[] | null>(null);
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  const profileField = useId();
-  useEffect(() => {
-    const controller = new AbortController();
-    listProfiles(controller.signal)
-      .then(setProfiles)
-      .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); });
-    return () => controller.abort();
-  }, [retry]);
-  return (
-    <>
-      <div className="field">
-        <label htmlFor={profileField}>{label}</label>
-        <select id={profileField} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled || !profiles?.length}>
-          <option value="">{profiles ? "Choose a Profile" : "Loading Profiles…"}</option>
-          {profiles?.map((p) => <option key={p.profile_id} value={p.profile_id}>
-            {p.profile_id} · {p.requested_model} · revision {p.profile_revision}
-            {p.parameters.temperature !== undefined ? ` · temperature ${p.parameters.temperature}` : ""}
-          </option>)}
-        </select>
-      </div>
-      {profiles?.length === 0 && <p className="muted">No approved target profiles are configured.</p>}
-      {error && <p role="alert" className="error-text">
-        {error} <button type="button" onClick={() => { setError(""); setRetry(retry + 1); }}>Reload Profiles</button>
-      </p>}
-    </>
-  );
-}
-
 const previewFields = [
   ["purpose", "Purpose"], ["deliverable", "Deliverable"],
   ["constraints", "Constraints"], ["success_conditions", "Success Conditions"],
@@ -90,18 +52,32 @@ export default function SavedExecution({
   test: SavedTestVersion;
   onReserved: (execution: Execution) => void;
 }) {
-  const [profile, setProfile] = useState("");
+  const [choice, setChoice] = useState(unrunChoice);
+  const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState("");
+  const [restoreRetry, setRestoreRetry] = useState(0);
+  const parameters = executionParameters(choice);
+  useEffect(() => {
+    const controller = new AbortController();
+    setRestoring(true);
+    setRestoreError("");
+    getExecutionSettings(test, controller.signal).then(settings => {
+      if (!controller.signal.aborted) setChoice(restoredChoice(settings));
+    }).catch((error: Error) => { if (!controller.signal.aborted) setRestoreError(error.message); })
+      .finally(() => { if (!controller.signal.aborted) setRestoring(false); });
+    return () => controller.abort();
+  }, [test.test_id, test.test_version, restoreRetry]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [reviewed, setReviewed] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [previewing, setPreviewing] = useState(false);
   const previewRequest = useRef<AbortController | null>(null);
   const { start, error, reserving } = useReservation(onReserved);
-  const busy = reserving || previewing;
+  const busy = reserving || previewing || restoring;
   useEffect(() => () => previewRequest.current?.abort(), []);
 
   async function interpret() {
-    if (previewRequest.current) return;
+    if (previewRequest.current || parameters === null) return;
     const controller = new AbortController();
     previewRequest.current = controller;
     setPreviewing(true);
@@ -109,7 +85,7 @@ export default function SavedExecution({
     setReviewed(false);
     setPreviewError("");
     try {
-      setPreview(await requestPreview(test, profile, controller.signal));
+      setPreview(await requestPreview(test, choice.profileId, parameters, controller.signal));
     } catch (e) {
       if (!controller.signal.aborted)
         setPreviewError(e instanceof Error ? e.message : "The preview could not be loaded.");
@@ -120,7 +96,8 @@ export default function SavedExecution({
   }
   const startRun = () => start({
     test: testReference(test),
-    profile_ids: [profile],
+    profile_ids: [choice.profileId],
+    profile_parameters: { [choice.profileId]: parameters! },
     ...(preview ? {
       previews: {
         "1:1": {
@@ -134,13 +111,16 @@ export default function SavedExecution({
   return (
     <section className="saved-execution" aria-label="Execute approved test">
       <h3>Execute Version {test.test_version}</h3>
-      <ProfilePicker value={profile} disabled={busy} onChange={(value) => {
-        setProfile(value);
+      {restoring && <p role="status">Restoring this version’s latest execution settings…</p>}
+      {restoreError && <p role="alert" className="error-text">{restoreError} <button type="button"
+        onClick={() => setRestoreRetry(value => value + 1)}>Retry Settings</button></p>}
+      <TargetSettings choice={choice} disabled={busy} onChange={(value) => {
+        setChoice(value);
         setPreview(null);
         setPreviewError("");
         setReviewed(false);
       }} />
-      <button type="button" className="secondary-button" onClick={() => void interpret()} disabled={!profile || busy}>
+      <button type="button" className="secondary-button" onClick={() => void interpret()} disabled={parameters === null || busy || !!restoreError}>
         {previewing ? "Requesting Preview…" : preview || previewError ? "Retry Preview" : "Request Interpretation Preview"}
       </button>
       {previewError && <p role="alert" className="error-text">{previewError}</p>}
@@ -177,7 +157,7 @@ export default function SavedExecution({
       </div>}
       {error && <p role="alert" className="error-text">{error}</p>}
       <button type="button" className="primary-button" onClick={() => void startRun()}
-        disabled={!profile || busy || !!previewError || (!!preview && !reviewed)}>
+        disabled={parameters === null || busy || !!restoreError || !!previewError || (!!preview && !reviewed)}>
         {reserving ? "Reserving Run…" : "Run Approved Version"}
       </button>
     </section>
@@ -205,6 +185,7 @@ export function ExecutionProgress({ initial, onFinished, onOpen }: {
   onOpen: (attempt: Attempt) => void;
 }) {
   const [plan, setPlan] = useState(initial);
+  const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -213,6 +194,7 @@ export function ExecutionProgress({ initial, onFinished, onOpen }: {
       if (controller.signal.aborted) return;
       if (current.status === "completed" || current.status === "failed") {
         setPlan(current);
+        setDismissed(true);
         onFinished(current);
         return;
       }
@@ -222,6 +204,7 @@ export function ExecutionProgress({ initial, onFinished, onOpen }: {
         setPlan(next);
         setError("");
         if (next.status === "completed" || next.status === "failed") {
+          setDismissed(true);
           onFinished(next);
           return;
         }
@@ -236,13 +219,19 @@ export function ExecutionProgress({ initial, onFinished, onOpen }: {
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [initial, onFinished]);
   const { pending, running, completed, failed } = plan.progress;
+  if (dismissed) return <div className="progress-reopen">
+    <button type="button" className="text-button" onClick={() => setDismissed(false)}>Show Progress</button>
+    <span role="status">{completed + failed}/{plan.attempts.length} finished · {capitalize(plan.status)}</span>
+  </div>;
   return (
     <section className="panel execution-progress" aria-label="Execution progress"
       data-execution-id={plan.execution_id}>
+      <button type="button" className="progress-dismiss icon-button" aria-label="Hide execution progress"
+        title="Hide progress; execution continues" onClick={() => setDismissed(true)}>×</button>
       <h2>Execution Progress</h2>
       <p role="status">{completed} completed · {failed} failed · {running} running · {pending} pending</p>
       {error && <p role="alert" className="error-text">{error}</p>}
-      <ol className="attempt-list">
+      <details><summary>Attempt results ({plan.attempts.length})</summary><ol className="attempt-list">
         {plan.attempts.map((attempt) => <li key={attempt.run_id}>
           <span>Item {attempt.suite_position} · model {attempt.model_position} · version {attempt.test_version} · {capitalize(attempt.status)}</span>
           {(attempt.status === "completed" || attempt.status === "failed") &&
@@ -250,7 +239,7 @@ export function ExecutionProgress({ initial, onFinished, onOpen }: {
               View item {attempt.suite_position} model {attempt.model_position} result
             </button>}
         </li>)}
-      </ol>
+      </ol></details>
     </section>
   );
 }

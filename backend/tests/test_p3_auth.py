@@ -6,6 +6,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.config import Settings
 from app.routes import history
@@ -62,17 +63,14 @@ def test_oidc_rejects_invalid_signature_claims_and_unauthorized_subject(monkeypa
 
 
 def test_shared_mode_development_identity_fails_closed(monkeypatch):
-    settings = Settings(
-        database_url="postgresql+psycopg://unused",
-        app_env="production",
-        auth_mode="development",
-        dev_subject="spoof",
-    )
-    monkeypatch.setattr(access, "get_settings", lambda: settings)
-    app = FastAPI()
-    app.include_router(history.router)
-    with TestClient(app) as client:
-        assert client.get("/history/runs").status_code == 503
+    # Fail at configuration load, before a production app can accept any request.
+    with pytest.raises(ValidationError, match="prohibited outside development"):
+        Settings(
+            database_url="postgresql+psycopg://unused",
+            app_env="production",
+            auth_mode="development",
+            dev_subject="spoof",
+        )
 
 
 def test_verified_token_uses_server_workspace(monkeypatch):

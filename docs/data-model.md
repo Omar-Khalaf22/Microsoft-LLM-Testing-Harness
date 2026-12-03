@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Preliminary Data Model
 
 > **Status:** Preliminary / subject to change. This model is intended to give the team a shared starting point for the Week 5 prototype. It is based on the current capstone requirements and should be refined as implementation decisions are confirmed with the Microsoft mentor.

@@ -1,0 +1,142 @@
+{
+  "repository": "https://github.com/Omar-Khalaf22/Microsoft-LLM-Testing-Harness",
+  "verified_date": "2026-12-03",
+  "source_branch_commits": {
+    "final-UI": "3e6282319e92361e642ee6aec52559d4f35e9ffd",
+    "Ahmad-prototype4.1": "e1c4918465a1aa676e6469c704092df966d157f4",
+    "lina-ui-redesign": "3886fc31b6e86e5e3ecac70e42dd050c86d46625",
+    "lina-prototype4-scoring": "41ed3f5d8ad5a7bccf8b7126b0b63c33f2824e51",
+    "codex/pranjal-llm-single-retry": "48f220d03f291acff91360138a3ca5f98e579434",
+    "codex/pranjal-critical-gating": "664fd030afdcc01980c0167aedf97b44d571c835"
+  },
+  "cookie_source": {
+    "filename": "Microsoft-LLM-Testing-Harness-CookieAccess.zip",
+    "sha256": "24d514109d769219486fb2d1f2e55ab30f0a993c5bfad036dcd716edca517408",
+    "manifest_entries_verified": 223,
+    "manifest_mismatches": 0,
+    "original_base": "03a657a5028867157dccfc7084831070e203012c",
+    "internal_implementation_commit": "88e885b17c24c29b4e4a03e0c892d66afca22b01"
+  },
+  "integration": {
+    "ui_foundation": "final-UI; includes Ahmad-prototype4.1 ancestry",
+    "cookie_cloud": "three-way source integration against original Ahmad-prototype4 base",
+    "scoring": "lina-prototype4-scoring backend and tests",
+    "retry": "backend feature diff against Lina scoring",
+    "critical_gates": "separate backend feature diff against Lina scoring",
+    "lina_ui": "selected destination/allocation/attainment/overview behavior adapted into the green foundation; blue theme and repeated import/progress layout excluded",
+    "old_assistant_registry_branch": {
+      "commit": "07e7b07dc36f51381ff766ffa2a6a55d06abd3d2",
+      "commit_date": "2026-10-22",
+      "used": false,
+      "reason": "Older than storage/custom-rubric/cookie work; current assistant already builds contracts from the shared runtime registry."
+    },
+    "local_changes": "Complete source bytes are identified by PACKAGE_MANIFEST.sha256. No integration commit, remote push or deployment is claimed."
+  },
+  "schema_head": "0007_browser_sessions",
+  "evidence_schema_version": "4.0",
+  "supported_criteria": 112,
+  "screenshots": [
+    {
+      "appendix_number": 1,
+      "filename": "Screenshot 2026-12-03 095602.png",
+      "sha256": "de31491f61f6fdefc91eb4b9e2af52cf4f155ec5bbe666f6feffb5072fa2efb1",
+      "dimensions": [
+        1916,
+        933
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 2,
+      "filename": "Screenshot 2026-12-03 095802.png",
+      "sha256": "ec547fb69a8aac4c52ca60d2e791515e1dcc2c6088e285fdba06f755e82ab035",
+      "dimensions": [
+        1896,
+        860
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 3,
+      "filename": "Screenshot 2026-12-03 095933.png",
+      "sha256": "9785cbcca920183ca9d77fda3dc5a3c8c55a271bcc4954edf33524b318412d5a",
+      "dimensions": [
+        1902,
+        933
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 4,
+      "filename": "Screenshot 2026-12-03 095945.png",
+      "sha256": "d2d05d816d29fffaf71defe96b410aa4ffb4ae0d789b03e81c78123c28e15a94",
+      "dimensions": [
+        1917,
+        928
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 5,
+      "filename": "Screenshot 2026-12-03 100028.png",
+      "sha256": "ca251308ae6fb8dc0bed68027d26d4bc647c35d506a8af9099f64df03f3da866",
+      "dimensions": [
+        1916,
+        928
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 6,
+      "filename": "Screenshot 2026-12-03 100108.png",
+      "sha256": "0bba21ae5128510bd5c19ab4150683815bdb8a52b8e20697747c21a4c851b6ed",
+      "dimensions": [
+        1917,
+        933
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 7,
+      "filename": "Screenshot 2026-12-03 100121.png",
+      "sha256": "67a448a3a9ef8fca0c0b554641953b23fcfcb4c69fd707a6134e8eec76f39dcb",
+      "dimensions": [
+        1917,
+        932
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 8,
+      "filename": "Screenshot 2026-12-03 100221.png",
+      "sha256": "de7f9b5aa825f6d02aebfd58d7b99361ef9739dd92d79a4fc06250e9f9af71ae",
+      "dimensions": [
+        1917,
+        928
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 9,
+      "filename": "Screenshot 2026-12-03 100512.png",
+      "sha256": "3bd21fe6aa52bdd875e16ca234434f6e49b55daaca8df1a07395896a708fd0ce",
+      "dimensions": [
+        1437,
+        206
+      ],
+      "visually_inspected": true
+    },
+    {
+      "appendix_number": 10,
+      "filename": "Screenshot 2026-12-03 101821.png",
+      "sha256": "869f788c1ee2aa2dc34f5617b7b171fd40fbb88b4c05ff61c55c6ff045d0f5ea",
+      "dimensions": [
+        1447,
+        347
+      ],
+      "visually_inspected": true
+    }
+  ],
+  "original_projects_modified": false,
+  "remote_publishing_or_azure_deployment": false
+}

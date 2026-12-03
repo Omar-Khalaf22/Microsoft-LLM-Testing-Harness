@@ -4,6 +4,7 @@ import { criterionNumber } from "./criterionNumber";
 import { ExportRunButton } from "./EvidenceTransfer";
 import { capitalize } from "./titleCase";
 import InfoTip from "./InfoTip";
+import Acceptance from "./Acceptance";
 const available = (x: unknown): number | undefined =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : undefined;
 export default function RunResults({ run }: { run: RunResponse | null }) {
@@ -47,6 +48,8 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
             : `${run.score.toFixed(2)} / 100.00`}
         </strong>
       </p>
+      {run.score !== null && <meter className="attainment" min={0} max={100} value={run.score} aria-label="Automated score attainment">{run.score}/100</meter>}
+      <Acceptance run={run} />
       {run.error && (
         <p role="alert" className="error-text">
           {run.error.message}
@@ -97,11 +100,15 @@ export default function RunResults({ run }: { run: RunResponse | null }) {
           >
             <div>
               <strong>{criterionNumber(run, c)}. {c.name}</strong>
+              {run.metadata.criteria?.find(row => row.criterion_id === c.criterion_id)?.critical &&
+                <span className="mandatory-tag">Mandatory</span>}
               <CriterionEvidence row={c} run={run} />
               {c.normalized_score !== null &&
                 c.normalized_score !== undefined && (
                   <p>Completion value: {c.normalized_score.toFixed(4)}</p>
                 )}
+              {c.normalized_score != null && <meter className="attainment" min={0} max={1} value={c.normalized_score}
+                aria-label={`${c.name} attainment`}>{(c.normalized_score * 100).toFixed(2)}%</meter>}
             </div>
             <span className="points">
               {c.score === null ? "Unavailable" : c.score.toFixed(2)}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { customRubricMethod } from "./api";
 import type { CriterionConfiguration, CriterionDefinition, CustomRules } from "./api";
 import CriterionPicker from "./CriterionPicker";
+import ParameterFields, { parameterProblem } from "./ParameterFields";
 import { titleCase } from "./titleCase";
 import InfoTip from "./InfoTip";
 export interface CriterionDraft {
@@ -12,8 +13,11 @@ export interface CriterionDraft {
   weightText: string;
   included: boolean;
   reason?: string;
+  manual?: boolean;
+  critical?: boolean;
+  criticalMinimumText?: string;
 }
-type RowProblems = Partial<Record<"parameters" | "weight" | "title" | "rules" | "reference", string>>;
+type RowProblems = Partial<Record<"parameters" | "weight" | "title" | "rules" | "reference" | "critical", string>>;
 
 export function criterionDraft(config: CriterionConfiguration): CriterionDraft {
   const p = config.parameters;
@@ -29,10 +33,12 @@ export function criterionDraft(config: CriterionConfiguration): CriterionDraft {
     parametersText: JSON.stringify(p, null, 2),
     weightText: String(config.weight),
     included: true,
+    critical: config.critical ?? false,
+    criticalMinimumText: String(config.critical_minimum_percent ?? 100),
   };
 }
 
-export function rowProblems(row: CriterionDraft): RowProblems {
+export function rowProblems(row: CriterionDraft, definition?: CriterionDefinition): RowProblems {
   const problems: RowProblems = {};
   if (row.custom) {
     if (!row.custom.title.trim()) problems.title = "Enter a criterion title.";
@@ -40,13 +46,14 @@ export function rowProblems(row: CriterionDraft): RowProblems {
     if (row.custom.requires_reference && !row.custom.reference_evidence.trim())
       problems.reference = "Enter reference evidence for factual verification.";
   } else {
-    try {
-      const value: unknown = JSON.parse(row.parametersText);
-      if (value === null || typeof value !== "object" || Array.isArray(value))
-        problems.parameters = 'Enter a JSON object such as {"keywords": ["alpha"]}.';
-    } catch {
-      problems.parameters = "Check the parameter JSON syntax.";
-    }
+    const problem = parameterProblem(row.parametersText, definition?.parameter_schema);
+    if (problem) problems.parameters = problem;
+  }
+  if (row.custom && row.critical) {
+    const raw = row.criticalMinimumText ?? "100";
+    const value = Number(raw);
+    if (!raw.trim() || !Number.isFinite(value) || value < 0 || value > 100 || Math.abs(value * 100 - Math.round(value * 100)) > 1e-8)
+      problems.critical = "Enter a minimum from 0 to 100, with at most two decimals.";
   }
   const points = Number(row.weightText);
   if (row.weightText.trim() === "" || !Number.isFinite(points) || points <= 0 || points > 100)
@@ -70,7 +77,7 @@ export default function CriteriaSuggestions({
   const available = catalog.filter((c) => !rows.some((r) => r.criterion_id === c.id));
   const selected = available.find((c) => c.id === addId);
   function change(index: number, patch: Partial<CriterionDraft>) {
-    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch, manual: true } : row)));
   }
   function nextWeight() {
     const remaining =
@@ -111,6 +118,9 @@ export default function CriteriaSuggestions({
           Review each condition, edit its parameters, and allocate exactly 100.00 points.
         </InfoTip>
       </div>
+      <div className="allocation-summary" role="status">
+        {rows.filter(row => row.included).length} selected · {rows.filter(row => row.included).reduce((sum, row) => sum + (Number(row.weightText) || 0), 0).toFixed(2)} / 100 points allocated
+      </div>
       {rows.length > 0 && (
         <label className="check-field include-all">
           <input
@@ -125,7 +135,7 @@ export default function CriteriaSuggestions({
       <div className="criteria-grid" hidden={rows.length === 0}>
       {rows.map((row, index) => {
         const def = catalog.find((c) => c.id === row.criterion_id);
-        const problems = row.included ? rowProblems(row) : {};
+        const problems = row.included ? rowProblems(row, def) : {};
         const title = row.custom ? row.custom.title.trim() || "Custom Criterion" : titleCase(def?.name ?? row.criterion_id);
         // Only included criteria are saved and run, so only they are numbered. This keeps each
         // number the same here, in the results and in comparisons.
@@ -136,6 +146,7 @@ export default function CriteriaSuggestions({
           <fieldset
             className={`criterion-editor${row.custom ? " custom-criterion" : ""}`}
             key={row.criterion_id}
+            data-criterion-id={row.criterion_id}
             disabled={disabled}
           >
             <legend>
@@ -163,25 +174,18 @@ export default function CriteriaSuggestions({
                   onChange={(patch) => change(index, { custom: { ...row.custom!, ...patch } })}
                 />
               )}
-              {!row.custom && <label className="field">
-                <span>Parameters (JSON Only)</span>
-                <textarea
-                  className="parameter-input"
-                  spellCheck={false}
-                  rows={3}
-                  value={row.parametersText}
-                  aria-invalid={problems.parameters ? true : undefined}
-                  aria-describedby={problems.parameters ? parametersError : undefined}
-                  onChange={(e) =>
-                    change(index, { parametersText: e.target.value })
-                  }
-                />
-                {problems.parameters && (
-                  <span id={parametersError} className="error-text" role="alert">
-                    {problems.parameters}
-                  </span>
-                )}
-              </label>}
+              {!row.custom && <div>
+                <ParameterFields text={row.parametersText} schema={def?.parameter_schema ?? {}}
+                  id={row.criterion_id} onChange={(value) => change(index, { parametersText: value })} />
+                <details className="advanced-parameters"><summary>Advanced parameter JSON</summary>
+                  <label className="field"><span>Parameters (JSON)</span>
+                    <textarea className="parameter-input" spellCheck={false} rows={4} value={row.parametersText}
+                      aria-invalid={!!problems.parameters} aria-describedby={problems.parameters ? parametersError : undefined}
+                      onChange={(e) => change(index, { parametersText: e.target.value })} />
+                  </label>
+                </details>
+                {problems.parameters && <p id={parametersError} className="error-text" role="alert">{problems.parameters}</p>}
+              </div>}
               <label className="field">
                 <span>Points</span>
                 <input
@@ -218,6 +222,18 @@ export default function CriteriaSuggestions({
                 {JSON.stringify(def?.parameter_schema ?? {}, null, 2)}
               </pre>
             </details>}
+            <div className="critical-settings">
+              <label className="check-field"><input type="checkbox" checked={row.critical ?? false}
+                aria-label={`Critical (mandatory): ${title}`}
+                onChange={e => change(index, { critical: e.target.checked })} />Critical (mandatory)</label>
+              {row.custom && row.critical && <label className="field"><span>Minimum Passing (%)</span>
+                <input type="number" min="0" max="100" step="0.01" value={row.criticalMinimumText ?? "100"}
+                  aria-label="Minimum Passing (%)"
+                  aria-invalid={!!problems.critical} onChange={e => change(index, { criticalMinimumText: e.target.value })} />
+                <small className="muted">Percentage of this criterion’s available points earned.</small>
+                {problems.critical && <span className="error-text" role="alert">{problems.critical}</span>}
+              </label>}
+            </div>
             <div className="criterion-actions">
               <label className="check-field">
                 <input

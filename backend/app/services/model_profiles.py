@@ -1,7 +1,7 @@
 """Resolve request profile IDs from trusted server configuration."""
 
 from hashlib import sha256
-from urllib.parse import urlsplit
+from typing import Literal
 
 from app.config import Settings, TargetProfile
 from app.evaluation.providers import DemoJudgeProvider, DemoProvider, OpenAICompatibleProvider
@@ -29,7 +29,7 @@ def profiles(settings: Settings) -> dict[str, ProfileSelection]:
         targets = targets or [
             TargetProfile(profile_id=m, model=m, temperature=0.2) for m in DEMO_MODELS
         ]
-    elif mode == "openai" and _approved_openai(settings):
+    elif mode == "openai" and settings.model_connection_is_approved():
         provider = OpenAICompatibleProvider.name
         base_url = settings.openai_base_url.rstrip("/")
         fingerprint = sha256(base_url.encode()).hexdigest()[:24]
@@ -47,8 +47,14 @@ def profiles(settings: Settings) -> dict[str, ProfileSelection]:
             requested_model=p.model,
             parameter_schema={
                 "type": "object",
-                "properties": {"temperature": {"type": "number", "minimum": 0, "maximum": 2}}
-                if p.temperature is not None
+                "properties": {
+                    "temperature": {
+                        "type": "number",
+                        "minimum": p.temperature_minimum,
+                        "maximum": p.temperature_maximum,
+                    }
+                }
+                if p.supports_temperature
                 else {},
                 "additionalProperties": False,
             },
@@ -58,10 +64,18 @@ def profiles(settings: Settings) -> dict[str, ProfileSelection]:
     }
 
 
-def resolve_profile(settings: Settings, profile_id: str) -> ProfileSelection:
+def resolve_profile(
+    settings: Settings, profile_id: str, parameters: dict | None = None
+) -> ProfileSelection:
     profile = profiles(settings).get(profile_id)
     if profile is None:
         raise NotFound("The approved model profile is unavailable.")
+    if parameters is not None:
+        # ProfileSelection validates overrides against the operator-owned schema.
+        # Neither this DTO nor the HTTP input accepts model/endpoint/revision overrides.
+        profile = ProfileSelection.model_validate(
+            {**profile.model_dump(), "parameters": parameters}
+        )
     return profile
 
 
@@ -70,9 +84,14 @@ def resolve_archived(settings: Settings, archived: ProfileSelection) -> ProfileS
         current = resolve_profile(settings, archived.profile_id)
     except NotFound:
         raise Conflict("The saved profile is unavailable. Choose an approved profile.") from None
-    if current != archived:
-        raise Conflict("The saved profile changed. Choose an approved profile.")
-    return current
+    # Changing a profile's *defaults* must never change an exact rerun. Identity,
+    # revision and capability changes require an explicit new execution instead.
+    if current.model_copy(update={"parameters": archived.parameters}) != archived:
+        raise Conflict(
+            "The saved profile identity, revision or capability changed. "
+            "Open the test and choose an approved profile for a new execution."
+        )
+    return archived
 
 
 def target_provider(settings: Settings, selection: ProfileSelection):
@@ -89,31 +108,21 @@ def judge_context(settings: Settings) -> dict:
             "judge_profile_id": "local-demo-judge",
             "judge_profile_revision": 1,
         }
+    provider = None
+    if settings.judge_model and settings.model_connection_is_approved("judge"):
+        provider = _openai_provider(settings, "judge")
     return {
-        "judge_provider": (
-            _openai_provider(settings)
-            if settings.judge_model and _approved_openai(settings)
-            else None
-        ),
+        "judge_provider": provider,
         "judge_model": settings.judge_model or None,
         "judge_profile_id": settings.judge_profile_id or None,
         "judge_profile_revision": settings.judge_profile_revision if settings.judge_model else None,
+        "judge_endpoint": getattr(provider, "base_url", None),
     }
 
 
-def _approved_openai(settings):
-    endpoint = urlsplit(settings.openai_base_url)
-    return (
-        settings.openai_base_url in settings.approved_model_endpoints
-        and endpoint.scheme in ("http", "https")
-        and bool(endpoint.hostname)
-        and not (endpoint.username or endpoint.password or endpoint.query or endpoint.fragment)
-        and bool(settings.openai_api_key.get_secret_value().strip())
-    )
-
-
-def _openai_provider(settings):
+def _openai_provider(settings: Settings, role: Literal["target", "assistant", "judge"] = "target"):
+    base_url, api_key = settings.model_connection(role)
     return OpenAICompatibleProvider(
-        api_key=settings.openai_api_key.get_secret_value().strip(),
-        base_url=settings.openai_base_url,
+        api_key=api_key,
+        base_url=base_url,
     )

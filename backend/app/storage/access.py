@@ -1,11 +1,11 @@
-"""Server-derived identity and the prototype's one-workspace sharing policy."""
+"""Server-derived identity and per-request workspace authority."""
 
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import get_settings
@@ -45,8 +45,14 @@ def jwks_client(url: str):
 
 def get_access(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    request: Request = None,
+    response: Response = None,
 ) -> AccessContext:
     settings = get_settings()
+    if settings.auth_mode == "browser_session":
+        from app.storage.browser_sessions import authenticate
+
+        return authenticate(request, response, settings)
     if settings.app_env == "development" and settings.auth_mode == "development":
         if not settings.dev_subject:
             raise HTTPException(503, "Development identity is not configured.")

@@ -4,6 +4,7 @@ import { capitalize } from "./titleCase";
 import type { CriterionResult, RunResponse, RunSummary } from "./api";
 import CriterionEvidence, { isJudged } from "./CriterionEvidence";
 import { criterionNumber } from "./criterionNumber";
+import Acceptance from "./Acceptance";
 
 type Loaded = { run: RunResponse | null; loading: boolean; error: string };
 
@@ -116,7 +117,9 @@ function savedRow(run: RunResponse, c: CriterionResult) {
     config,
     revision: config.method ?? run.metadata.catalog_revision,
     definition,
-    judge: isJudged(run, c) ? [run.metadata.judge_profile_id, run.metadata.judge_profile_revision] : undefined,
+    judge: isJudged(run, c)
+      ? [run.metadata.judge_profile_id, run.metadata.judge_profile_revision, run.metadata.judge_endpoint]
+      : undefined,
   };
 }
 
@@ -142,7 +145,7 @@ const optionLabel = (run: RunSummary) =>
 
 // Saved runs are grouped like the Saved Tests panel: suite > test, then version and run in each
 // option. A test that is in several suites is listed under the first suite alphabetically.
-function useSuiteMembership() {
+function useSuiteMembership(runs: RunSummary[]) {
   const [membership, setMembership] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +165,7 @@ function useSuiteMembership() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [runs]);
   return membership;
 }
 
@@ -234,7 +237,7 @@ export default function RunComparison({
   const [bId, setBId] = useState("");
   const [cId, setCId] = useState("");
   const [three, setThree] = useState(false);
-  const membership = useSuiteMembership();
+  const membership = useSuiteMembership(runs);
   const groups = groupRuns(runs, membership);
   const A = useRun(aId);
   const B = useRun(bId);
@@ -375,6 +378,17 @@ export default function RunComparison({
 
           {ready && (
             <>
+              <div className="comparison-overview" aria-label="Comparison overview">
+                {loaded.map((run, i) => <article key={run.id}>
+                  <h3>{NAMES[i]} · {run.metadata.test_name || "Saved run"}</h3>
+                  <p className="overview-score">{total(run)}</p>
+                  <p>{run.latency_ms == null ? "Latency unavailable" : `${run.latency_ms} ms`} · {tokenParts[i]?.total ?? "Unreported"} tokens</p>
+                  <Acceptance run={run} compact />
+                </article>)}
+              </div>
+              {!comparableTotal && <p role="status" className="comparison-warning">
+                Scoring rubrics differ or are unavailable. These totals are not directly comparable.
+              </p>}
               <p role="status" className="change-summary">
                 {anyChanged
                   ? `Changed between these runs: ${changedLabels.join(", ")}.`

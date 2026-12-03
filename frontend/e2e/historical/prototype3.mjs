@@ -1,3 +1,4 @@
+// HISTORICAL: pre-final UI flows, retained as reference only. Use npm run test:e2e.
 // Real browser → API → PostgreSQL; only the explicit deterministic demo provider.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -35,10 +36,13 @@ try {
   // The saved-tests tree can list one run under several suites, so count distinct run IDs.
   const loadedRunIds = () => page.evaluate(() =>
     new Set([...document.querySelectorAll(".saved-run-item")].map(item => item.dataset.runId)).size);
+  await page.waitForFunction(() =>
+    new Set([...document.querySelectorAll(".saved-run-item")].map(item => item.dataset.runId)).size === 20);
   assert.equal(await loadedRunIds(),20);
   await page.getByRole("button",{name:"Load More Runs",exact:true}).click();
   await page.waitForFunction(() =>
     new Set([...document.querySelectorAll(".saved-run-item")].map(item => item.dataset.runId)).size > 20);
+  await page.getByRole("button", {name:"Expand All",exact:true}).click();
   await page.getByRole("button",{name:new RegExp(`Load P3 browser ${suffix} 21,`)}).click();
   await page.getByRole("heading",{name:`P3 browser ${suffix} 21`,exact:true}).waitFor();
   const reviewer=page.getByLabel("Authenticated reviewer");

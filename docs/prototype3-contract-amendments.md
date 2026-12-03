@@ -1,3 +1,5 @@
+> Historical context. For this final integration use START_HERE.md and docs/EXISTING_AZURE_CODE_UPDATE.md. Older ports, inline UI flows and provisioning assumptions below may no longer apply.
+
 # Storage and data-integrity decisions
 
 These decisions implement the supplied Prototype 3 prompt's DDD references. The DDD

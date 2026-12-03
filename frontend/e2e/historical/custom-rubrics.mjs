@@ -1,3 +1,4 @@
+// HISTORICAL: pre-final UI flows, retained as reference only. Use npm run test:e2e.
 // Real Vite UI → FastAPI → disposable PostgreSQL, with local fake providers.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -83,7 +84,7 @@ async function compare(left, right) {
 try {
   await page.goto(ui);
   await page.getByText("Backend ready", { exact: true }).waitFor();
-  assert.deepEqual(await apiGet("/ready"), { status: "ready", schema: "0006_omar_storage" });
+  assert.deepEqual(await apiGet("/ready"), { status: "ready", schema: "0007_browser_sessions" });
   const outlook = demo.outlook.definition;
   await fields(outlook, name);
   for (const [i, criterion] of outlook.criteria.entries()) {
@@ -169,8 +170,11 @@ try {
   assert.equal(await table.getByText("Rubric differs or is unavailable", { exact: true }).count(), 1);
 
   await page.reload();
-  await page.getByRole("button", { name: new RegExp(`Load ${name},`) })
-    .filter({ hasText: "Version 2" }).filter({ hasText: "75.00/100" }).click();
+  await page.getByRole("button", { name: "Expand All", exact: true }).click();
+  const archivedRun = page.locator(`button[data-run-id="${stronger.id}"]`);
+  assert.match(await archivedRun.innerText(), /Version 2/);
+  assert.match(await archivedRun.innerText(), /75.00\/100/);
+  await archivedRun.click();
   await result.getByRole("heading", { name, exact: true }).waitFor();
   await page.getByText("82 / 100", { exact: true }).waitFor();
   const rerun = await run("Rerun Approved Version", `/runs/${stronger.id}/rerun`);
@@ -213,13 +217,14 @@ try {
   await action("Approve Version", `/tests/${miningDraft.test_id}/versions/1/approve`, 201);
 
   await button("Ordered Suites").click();
-  await page.getByLabel("Suite name").fill(`${name} suite`);
-  await page.getByLabel("Suite test", { exact: true }).selectOption(miningDraft.test_id);
+  await button("New Suite").click();
+  await page.getByLabel("Suite Name").fill(`${name} suite`);
+  await page.getByLabel("Suite Test", { exact: true }).selectOption(miningDraft.test_id);
   await button("Add to Suite").click();
-  await page.getByLabel("Suite test", { exact: true }).selectOption(draft.test_id);
-  await page.getByLabel("Suite test version", { exact: true }).selectOption("2");
+  await page.getByLabel("Suite Test", { exact: true }).selectOption(draft.test_id);
+  await page.getByLabel("Suite Test Version", { exact: true }).selectOption("2");
   await button("Add to Suite").click();
-  await button("Move item 2 up").click();
+  await page.getByRole("button", { name: new RegExp(`Reorder ${name}, item 2`) }).press("ArrowUp");
   const suite = await action("Save Suite", "/suites", 201);
   assert.deepEqual(suite.items.map((item) => item.test_id), [draft.test_id, miningDraft.test_id]);
   await page.getByLabel("Suite target profile").selectOption("demo-outlook-a");
@@ -228,7 +233,7 @@ try {
   assert.deepEqual(execution.attempts.map((a) => a.test_version), [2, 2]);
   await button("View item 2 model 1 result").click();
   await result.getByRole("heading", { name: miningName, exact: true }).waitFor();
-  await result.getByText("Built-in check · completed", { exact: true }).waitFor();
+  await result.getByText(/^Built-in check · completed$/i).waitFor();
   assert.equal((await apiGet(`/runs/${execution.attempts[1].run_id}`)).score, 0);
 
   // Leave a run's view before progress arrives. The completion still appears in History.
@@ -236,7 +241,7 @@ try {
   await result.getByRole("heading", { name, exact: true }).waitFor();
   let releaseProgress;
   const held = new Promise((resolve) => { releaseProgress = resolve; });
-  const progressUrl = `${api}/executions/**`;
+  const progressUrl = "**/executions/**";
   await page.route(progressUrl, async (route) => {
     await held;
     await route.continue();

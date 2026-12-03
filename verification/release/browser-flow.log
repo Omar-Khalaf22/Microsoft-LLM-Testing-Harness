@@ -1,0 +1,5 @@
+
+> llm-testing-harness-frontend@0.1.0 test:e2e
+> node e2e/final-integration.mjs
+
+PASS: final UI save/approve/profile/temperature/preview/run/results/comparison/suite/review/export/import; 90/100 mandatory FAIL; equal custom scores with differing gates; settings restore/new-version defaults/exact rerun; active progress dismissal; light/dark desktop and mobile; private contexts and reload persistence.

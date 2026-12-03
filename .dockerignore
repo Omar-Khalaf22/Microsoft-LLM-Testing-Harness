@@ -13,3 +13,9 @@
 *.zip
 **/*.dump
 **/*.log
+
+# Generated local builds and verification output.
+artifacts/
+backend/static/
+verification/latest/
+!.env.production.example

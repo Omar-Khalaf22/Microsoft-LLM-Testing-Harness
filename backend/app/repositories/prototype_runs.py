@@ -220,15 +220,34 @@ class PostgresResultRepository:
                 .order_by(TestRun.started_at.desc(), TestRun.id.desc())
                 .limit(limit)
             ).all()
-            return [self._as_api_result(get_run_result(session, run_id)) for run_id in run_ids]
+            return [self._local_result(session, run_id) for run_id in run_ids]
 
     def get(self, run_id: str) -> dict[str, Any] | None:
         with self.session_factory() as session:
             row = session.get(TestRun, run_id)
             if row is None or (self.access and row.project_id != self.access.project_id):
                 return None
-            saved = get_run_result(session, run_id)
-            return self._as_api_result(saved) if saved else None
+            return self._local_result(session, run_id)
+
+    def _local_result(self, session, run_id):
+        row = session.get(TestRun, run_id)
+        saved = get_run_result(session, run_id)
+        result = self._as_api_result(saved) if saved else None
+        if result and row.evidence_import_id:
+            # API navigation uses recipient-local keys, while the immutable archived
+            # result/configuration remains unchanged in PostgreSQL and exports.
+            result = {
+                **result,
+                "id": row.id,
+                "metadata": {
+                    **result["metadata"],
+                    "test_id": row.test_version.test_id,
+                    "test_version": row.test_version.version,
+                    "execution_id": row.execution_id,
+                    "rerun_of_run_id": row.rerun_of_run_id,
+                },
+            }
+        return result
 
     @staticmethod
     def _as_api_result(saved: dict[str, Any] | None) -> dict[str, Any]:

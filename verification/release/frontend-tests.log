@@ -1,0 +1,14 @@
+
+> llm-testing-harness-frontend@0.1.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v5.1.2 C:/Users/omarm/Documents/Codex/2026-12-03/imp/work/clean extraction/Microsoft-LLM-Testing-Harness-Final-Integration/frontend
+
+·························
+
+ Test Files  2 passed (2)
+      Tests  25 passed (25)
+   Start at  13:53:09
+   Duration  3.42s (environment 55%, setup 19%, tests 14%, import 6%, transform 5%)
+

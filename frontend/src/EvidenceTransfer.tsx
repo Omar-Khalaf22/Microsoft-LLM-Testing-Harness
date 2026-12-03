@@ -11,7 +11,7 @@ export function ExportRunButton({ runId }: { runId: string }) {
     setBusy(true); setMessage("");
     try {
       const evidence = await exportEvidence(runId);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: "application/json" }));
+      const url = URL.createObjectURL(new Blob([evidence], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url; link.download = `evidence-${runId}.json`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -36,7 +36,9 @@ export function ImportEvidenceButton({ onImported, hidden = false }: { onImporte
     setBusy(true); setMessage("");
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error("Choose an evidence file under 20 MiB.");
-      const result = await importEvidence(JSON.parse(await file.text()));
+      const text = await file.text();
+      JSON.parse(text); // Give malformed files a useful error, without rewriting the upload.
+      const result = await importEvidence(text);
       setMessage(`Imported ${result.imported_run_ids.length} runs.`); onImported();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Import failed."); }
     finally { setBusy(false); if (input.current) input.current.value = ""; }

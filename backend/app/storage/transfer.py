@@ -7,15 +7,18 @@ kept in attribution; local review row IDs remain local database identity keys.
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from functools import wraps
+from types import SimpleNamespace
 from typing import Literal
+from uuid import uuid4
 
 from pydantic import AwareDatetime, Field, JsonValue, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.evaluation.custom_rubric import CUSTOM_ROW_ID, CUSTOM_RUBRIC_METHOD, validated_excerpts
 from app.models import (
     EvaluationResult,
+    EvidenceImport,
     Execution,
     HumanReview,
     Model,
@@ -365,6 +368,20 @@ class EvidenceBundle(Record):
                                     answer=r.response or "",
                                 )
                     score = snap.get("score")
+                    metadata = snap.get("metadata", {})
+                    if "overall_status" in metadata or "failed_critical_criteria" in metadata:
+                        from app.evaluation.executor import _critical_outcome
+
+                        selected = d.definition.get("criteria")
+                        expected = _critical_outcome(
+                            selected, [SimpleNamespace(**row) for row in captured.values()], score
+                        )
+                        if (
+                            not expected
+                            or any(metadata.get(key) != value for key, value in expected.items())
+                            or metadata.get("criteria") != selected
+                        ):
+                            raise ValueError("Mandatory acceptance disagrees with saved evidence.")
                     failed = any(e.status != "completed" for e in r.evaluations)
                     if failed and score is not None:
                         raise ValueError("Incomplete evaluation cannot have a total.")
@@ -393,15 +410,32 @@ class EvidenceBundle(Record):
 def export_evidence(session: Session, access: AccessContext, run_ids: list[str]) -> EvidenceBundle:
     if not 1 <= len(run_ids) <= 5000:
         raise ValueError("Select between 1 and 5000 runs.")
+    selected = session.scalars(
+        select(TestRun).where(TestRun.id.in_(run_ids), TestRun.project_id == access.project_id)
+    ).all()
+    if len(selected) != len(set(run_ids)):
+        raise NotFound("Export contains an inaccessible run.")
+    archives = {}
+    source_run_ids = {}
+    visited = set()
     found = {}
     queue = set(run_ids)
     while queue:
         run_id = queue.pop()
-        if run_id in found:
+        if run_id in visited:
             continue
         r = session.get(TestRun, run_id)
         if r is None or r.project_id != access.project_id:
             raise NotFound("Export contains an inaccessible run.")
+        visited.add(run_id)
+        if r.evidence_import_id:
+            archive = session.get(EvidenceImport, r.evidence_import_id)
+            access.require(archive.project_id)
+            archives[archive.id] = _archive_bundle(session, archive)
+            source_run_ids.update(
+                {local: source for source, local in archive.identifier_map["run"].items()}
+            )
+            continue
         found[r.id] = r
         if len(found) > 5000:
             raise ValueError("Execution closure exceeds the export limit.")
@@ -496,7 +530,7 @@ def export_evidence(session: Session, access: AccessContext, run_ids: list[str])
                 input_tokens=r.input_tokens,
                 output_tokens=r.output_tokens,
                 execution_id=r.execution_id,
-                rerun_of_run_id=r.rerun_of_run_id,
+                rerun_of_run_id=source_run_ids.get(r.rerun_of_run_id, r.rerun_of_run_id),
                 suite_position=r.suite_position,
                 model_position=r.model_position,
                 evidence=r.evidence,
@@ -522,42 +556,82 @@ def export_evidence(session: Session, access: AccessContext, run_ids: list[str])
                 ],
             )
         )
-    return EvidenceBundle.model_validate(
-        dict(
-            schema_version="4.0",
-            source="llm-testing-harness",
-            exported_at=datetime.now(UTC),
-            definitions=definitions,
-            suites=suites,
-            runs=runs,
-            executions=[
-                dict(
-                    execution_id=e.id,
-                    actor_id=e.actor_id,
-                    request_hash=e.request_hash,
-                    snapshot=e.snapshot,
-                    status=e.status,
-                    created_at=e.created_at,
-                )
-                for e in executions
-            ],
-            previews=[
-                dict(
-                    preview_id=p.id,
-                    actor_id=p.actor_id,
-                    test=_ref(session.get(TestVersion, p.test_version_id)),
-                    configuration_hash=p.configuration_hash,
-                    profile=p.profile,
-                    status=p.status,
-                    actual_model=p.actual_model,
-                    interpretation=p.interpretation,
-                    error_category=p.error_category,
-                    created_at=p.created_at,
-                )
-                for p in previews
-            ],
-        )
+    payload = dict(
+        schema_version="4.0",
+        source="llm-testing-harness",
+        exported_at=datetime.now(UTC),
+        definitions=definitions,
+        suites=suites,
+        runs=runs,
+        executions=[
+            dict(
+                execution_id=e.id,
+                actor_id=e.actor_id,
+                request_hash=e.request_hash,
+                snapshot=e.snapshot,
+                status=e.status,
+                created_at=e.created_at,
+            )
+            for e in executions
+        ],
+        previews=[
+            dict(
+                preview_id=p.id,
+                actor_id=p.actor_id,
+                test=_ref(session.get(TestVersion, p.test_version_id)),
+                configuration_hash=p.configuration_hash,
+                profile=p.profile,
+                status=p.status,
+                actual_model=p.actual_model,
+                interpretation=p.interpretation,
+                error_category=p.error_category,
+                created_at=p.created_at,
+            )
+            for p in previews
+        ],
     )
+    # Combine recipient-owned uploaded closures with native reruns without
+    # rewriting a hashed snapshot. Imported IDs retain their source namespace;
+    # native IDs remain native. Conflicting source evidence is rejected.
+    keys = {
+        "definitions": lambda d: (d["test_id"], d["test_version"]),
+        "suites": lambda s: (s["suite_id"], s["revision"]),
+        "executions": lambda e: e["execution_id"],
+        "previews": lambda p: p["preview_id"],
+        "runs": lambda r: r["run_id"],
+    }
+    for field, key in keys.items():
+        merged = {key(item): item for item in payload[field]}
+        for archive in archives.values():
+            for item in archive.model_dump(mode="json")[field]:
+                identity = key(item)
+                if identity in merged and canonical_hash(merged[identity]) != canonical_hash(item):
+                    raise ValueError("Conflicting portable source identities; export separately.")
+                merged[identity] = item
+        payload[field] = list(merged.values())
+    return EvidenceBundle.model_validate(payload)
+
+
+def _archive_bundle(session, archive):
+    bundle = EvidenceBundle.model_validate(archive.source_bundle)
+    for run in bundle.runs:
+        local_id = archive.identifier_map["run"][run.run_id]
+        reviews = session.scalars(
+            select(HumanReview).where(HumanReview.run_id == local_id).order_by(HumanReview.id)
+        )
+        run.reviews = [
+            ReviewEvidence(
+                source_review_id=(v.attribution or {}).get("source_review_id", v.id),
+                reviewer_id=v.reviewer_id,
+                rating=v.rating,
+                rationale=v.rationale,
+                revision=v.revision,
+                created_at=v.created_at,
+                attribution=v.attribution,
+            )
+            for v in reviews
+        ]
+    return EvidenceBundle.model_validate(bundle.model_dump(mode="json"))
 
 
 def _ref(v):
@@ -568,20 +642,80 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
     """Validate first, then insert in one caller-owned transaction. No copy/upsert mode."""
     bundle = EvidenceBundle.model_validate(bundle.model_dump(mode="json"))
     digest = canonical_hash(bundle.model_dump(mode="json"))
+    # Serialize strict import decisions per recipient, including simultaneous uploads
+    # of the same source evidence with different export timestamps.
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
+        {"scope": "evidence-import:" + access.project_id},
+    )
+    run_ids = [r.run_id for r in bundle.runs]
+    # Strict duplicate validation is scoped to the recipient, never a lookup API
+    # revealing whether an uploaded identifier exists in another workspace.
+    if session.scalar(
+        select(TestRun.id)
+        .where(TestRun.id.in_(run_ids), TestRun.project_id == access.project_id)
+        .limit(1)
+    ):
+        raise Conflict("A run ID already exists. Strict import cannot overwrite evidence.")
+    for previous in session.scalars(
+        select(EvidenceImport).where(EvidenceImport.project_id == access.project_id)
+    ):
+        if set(run_ids) & set(previous.identifier_map["run"]):
+            raise Conflict("Source run evidence was already imported into this workspace.")
+    # Every upload gets recipient-local IDs when a source identifier is already
+    # present. Archived snapshots are never rewritten to manufacture a new hash.
+    collisions = any(
+        session.get(model, key) is not None
+        for model, keys in (
+            (TestRun, run_ids),
+            (Test, [d.test_id for d in bundle.definitions]),
+            (Suite, [s.suite_id for s in bundle.suites]),
+            (Execution, [e.execution_id for e in bundle.executions]),
+            (Preview, [p.preview_id for p in bundle.previews]),
+        )
+        for key in keys
+    )
+    mapping = {
+        kind: {key: (kind + "_import_" + uuid4().hex if collisions else key) for key in set(keys)}
+        for kind, keys in (
+            ("run", run_ids),
+            ("test", [d.test_id for d in bundle.definitions]),
+            ("suite", [s.suite_id for s in bundle.suites]),
+            ("execution", [e.execution_id for e in bundle.executions]),
+            ("preview", [p.preview_id for p in bundle.previews]),
+        )
+    }
+    archive_id = "import_" + uuid4().hex
+    session.add(
+        EvidenceImport(
+            id=archive_id,
+            project_id=access.project_id,
+            bundle_hash=digest,
+            source_bundle=bundle.model_dump(mode="json"),
+            identifier_map=mapping,
+        )
+    )
+    session.flush()
+
+    def local(kind, source):
+        return mapping.get(kind, {}).get(source, source)
+
     # Check every run conflict before inserting even a definition.
     if session.scalar(
-        select(TestRun.id).where(TestRun.id.in_([r.run_id for r in bundle.runs])).limit(1)
+        select(TestRun.id)
+        .where(TestRun.id.in_([local("run", r.run_id) for r in bundle.runs]))
+        .limit(1)
     ):
         raise Conflict("A run ID already exists. Strict import cannot overwrite evidence.")
     versions = {}
     for d in bundle.definitions:
-        t = session.get(Test, d.test_id)
+        t = session.get(Test, local("test", d.test_id))
         if t is None:
             t = Test(
-                id=d.test_id,
+                id=local("test", d.test_id),
                 name=d.test_name,
                 project_id=access.project_id,
-                creator_id=d.creator_id,
+                creator_id=access.principal.subject,
                 created_at=d.test_created_at,
             )
             session.add(t)
@@ -629,24 +763,33 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
             session.flush()
         versions[(d.test_id, d.test_version)] = v.id
     for s in bundle.suites:
-        if session.get(SuiteRevision, (s.suite_id, s.revision)):
+        if session.get(SuiteRevision, (local("suite", s.suite_id), s.revision)):
             raise Conflict("A suite revision ID already exists.")
-        suite = session.get(Suite, s.suite_id)
+        suite = session.get(Suite, local("suite", s.suite_id))
         if not suite:
-            session.add(Suite(id=s.suite_id, project_id=access.project_id, creator_id=s.creator_id))
+            session.add(
+                Suite(
+                    id=local("suite", s.suite_id),
+                    project_id=access.project_id,
+                    creator_id=access.principal.subject,
+                )
+            )
             session.flush()
         elif suite.project_id != access.project_id:
             raise Conflict("Suite ID collision.")
         session.add(
             SuiteRevision(
-                suite_id=s.suite_id, revision=s.revision, name=s.name, created_at=s.created_at
+                suite_id=local("suite", s.suite_id),
+                revision=s.revision,
+                name=s.name,
+                created_at=s.created_at,
             )
         )
         session.flush()
         session.add_all(
             [
                 SuiteItem(
-                    suite_id=s.suite_id,
+                    suite_id=local("suite", s.suite_id),
                     revision=s.revision,
                     position=i,
                     test_version_id=versions[(r.test_id, r.test_version)],
@@ -656,13 +799,13 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
         )
         session.flush()
     for e in bundle.executions:
-        if session.get(Execution, e.execution_id):
+        if session.get(Execution, local("execution", e.execution_id)):
             raise Conflict("An execution ID already exists.")
         session.add(
             Execution(
-                id=e.execution_id,
+                id=local("execution", e.execution_id),
                 project_id=access.project_id,
-                actor_id=e.actor_id,
+                actor_id=access.principal.subject,
                 request_hash=e.request_hash,
                 snapshot=e.snapshot,
                 status=e.status,
@@ -670,13 +813,13 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
             )
         )
     for p in bundle.previews:
-        if session.get(Preview, p.preview_id):
+        if session.get(Preview, local("preview", p.preview_id)):
             raise Conflict("A preview ID already exists.")
         session.add(
             Preview(
-                id=p.preview_id,
+                id=local("preview", p.preview_id),
                 project_id=access.project_id,
-                actor_id=p.actor_id,
+                actor_id=access.principal.subject,
                 test_version_id=versions[(p.test.test_id, p.test.test_version)],
                 configuration_hash=p.configuration_hash,
                 profile=p.profile,
@@ -703,9 +846,10 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
                 session.add(Model(id=r.model_id, name=r.model_name))
                 session.flush()
             run = TestRun(
-                id=r.run_id,
+                id=local("run", r.run_id),
                 test_version_id=versions[(r.test.test_id, r.test.test_version)],
                 project_id=access.project_id,
+                evidence_import_id=archive_id,
                 model_id=r.model_id,
                 # Insert running so relational evaluation insert guards can validate
                 # membership before setting the imported terminal state.
@@ -715,8 +859,8 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
                 started_at=r.started_at,
                 completed_at=None if r.execution_id else r.completed_at,
                 created_at=r.created_at,
-                execution_id=r.execution_id,
-                rerun_of_run_id=r.rerun_of_run_id,
+                execution_id=local("execution", r.execution_id),
+                rerun_of_run_id=local("run", r.rerun_of_run_id),
                 suite_position=r.suite_position,
                 model_position=r.model_position,
                 latency_ms=r.latency_ms,
@@ -728,11 +872,11 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
             session.add(run)
             session.flush()
             if r.response is not None:
-                session.add(ModelResponse(run_id=r.run_id, content=r.response))
+                session.add(ModelResponse(run_id=run.id, content=r.response))
             session.add_all(
                 [
                     EvaluationResult(
-                        run_id=r.run_id,
+                        run_id=run.id,
                         test_version_id=run.test_version_id if r.execution_id else None,
                         **e.model_dump(),
                     )
@@ -742,7 +886,7 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
             session.add_all(
                 [
                     HumanReview(
-                        run_id=r.run_id,
+                        run_id=run.id,
                         reviewer_id=v.reviewer_id,
                         rating=v.rating,
                         rationale=v.rationale,
@@ -765,4 +909,8 @@ def import_evidence(session: Session, access: AccessContext, bundle: EvidenceBun
                 session.flush()
             inserted.add(r.run_id)
             del todo[r.run_id]
-    return {"imported_run_ids": sorted(inserted), "bundle_hash": digest, "mode": "strict"}
+    return {
+        "imported_run_ids": sorted(local("run", key) for key in inserted),
+        "bundle_hash": digest,
+        "mode": "strict",
+    }
