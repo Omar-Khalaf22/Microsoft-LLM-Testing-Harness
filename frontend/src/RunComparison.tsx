@@ -323,6 +323,51 @@ export default function RunComparison({
               <section className="comparison-overview" aria-label="Run analytics">
                 <h3>Performance overview</h3>
                 <p className="muted">{comparableTotal ? "Scores use matching saved rubrics." : "Rubrics differ or cannot be verified. Scores are shown individually, not ranked."}</p>
+                <figure style={{ margin: "16px 0", padding: "16px", border: "1px solid currentColor", borderRadius: 12 }}>
+                  <figcaption><strong>Automated score comparison</strong></figcaption>
+                  {comparableTotal ? (
+                    <svg viewBox="0 0 420 220" role="img" aria-label={loaded.map((run, i) => NAMES[i] + ": " + total(run)).join("; ")} style={{ width: "100%", maxHeight: 300 }}>
+                      {[0, 25, 50, 75, 100].map((tick) => (
+                        <g key={tick}>
+                          <line x1={42} x2={410} y1={180 - tick * 1.5} y2={180 - tick * 1.5} stroke="currentColor" opacity={0.15} />
+                          <text x={35} y={184 - tick * 1.5} textAnchor="end" fill="currentColor" fontSize={11}>{tick}</text>
+                        </g>
+                      ))}
+                      {loaded.map((run, i) => {
+                        const x = 42 + (i + 0.5) * 368 / loaded.length;
+                        const score = known(run.score);
+                        const height = score === undefined ? 0 : Math.min(100, score) * 1.5;
+                        return <g key={run.id}>
+                          {score !== undefined && <rect x={x - 28} y={180 - height} width={56} height={height} rx={4} fill={["#3979de", "#0891b2", "#8b5cf6"][i]} />}
+                          <text x={x} y={170 - height} textAnchor="middle" fill="currentColor" fontSize={12}>{score === undefined ? "Unavailable" : score.toFixed(2)}</text>
+                          <text x={x} y={200} textAnchor="middle" fill="currentColor" fontSize={12}>{NAMES[i]}</text>
+                        </g>;
+                      })}
+                    </svg>
+                  ) : <p className="muted">Chart withheld because saved scoring rubrics are not comparable.</p>}
+                </figure>
+                <section aria-label="Criterion score charts" style={{ margin: "16px 0" }}>
+                  <h3>Criterion performance</h3>
+                  {criteriaKeys.filter((k) => comparable(loaded.map((run) => find(run, k)))).map((k) => {
+                    const cells = loaded.map((run) => find(run, k)!);
+                    return <div key={k} style={{ marginBottom: 16 }}>
+                      <strong>{cells[0].name}</strong>
+                      {cells.map((cell, i) => {
+                        const earned = known(cell.score);
+                        const maximum = known(cell.maximum_points);
+                        const percent = earned !== undefined && maximum !== undefined && maximum > 0 ? Math.min(100, earned / maximum * 100) : undefined;
+                        return <div key={NAMES[i]} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+                          <span style={{ minWidth: 48 }}>{NAMES[i]}</span>
+                          <div style={{ flex: 1, height: 10, background: "rgba(128,128,128,.2)", borderRadius: 6 }}>
+                            {percent !== undefined && <div role="img" aria-label={NAMES[i] + ": " + points(cell)} style={{ width: percent + "%", height: "100%", borderRadius: 6, background: ["#3979de", "#0891b2", "#8b5cf6"][i] }} />}
+                          </div>
+                          <span>{points(cell)}</span>
+                        </div>;
+                      })}
+                    </div>;
+                  })}
+                  {!criteriaKeys.some((k) => comparable(loaded.map((run) => find(run, k)))) && <p className="muted">No matching saved criterion rubrics to chart.</p>}
+                </section>
                 <div className="analytics-grid">
                   {loaded.map((run, i) => (
                     <div className="analytics-card" key={run.id}>
